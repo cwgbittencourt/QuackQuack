@@ -283,3 +283,17 @@ balanceamento/coleta nem afirmar falha de cronograma antes de identificar a cond
 Aprovações históricas T007/T014/T023/T032/T040/
 T047/T050 são contexto e não respostas dos cinco participantes. A T051 permanece
 aberta até executar e consolidar a rodada exigida.
+
+### Investigação posterior de P02 — R2
+
+Em 06/12/2026, a investigação autorizada reproduziu e corrigiu três causas de
+inimigos presos: spawn sobre terreno sólido, perseguição bloqueada por pedra
+contornável e aranha sem linha de visão mantendo posição. 649/649 PlayMode e
+725/725 EditMode passaram, incluindo 19 regressões novas. Evidências, APK R2 e
+limites em [investigation-p02.md](investigation-p02.md).
+
+Quack mantido, colisão de XP e relógio das melhorias não falharam nas condições
+controladas; ritmo/dificuldade e detalhes da sessão seguem por esclarecer.
+Não houve ajuste de balanceamento, coleta ou pausas. R1 e o relato original são
+preservados. Reteste Android real pendente por decisão do usuário de continuar sem
+aparelho; nenhuma nova resposta de participante ou aprovação de gameplay foi inferida.

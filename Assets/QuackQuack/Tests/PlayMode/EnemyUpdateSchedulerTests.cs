@@ -100,6 +100,76 @@ namespace QuackQuack.Tests.PlayMode
         }
         private void Advance(float seconds){run.Advance(seconds);scheduler.Advance(seconds);Physics2D.SyncTransforms();}
 
+        [TestCase(0f,0f)] [TestCase(0.5f,0f)] [TestCase(0f,90f)] [TestCase(0.5f,90f)]
+        [TestCase(0f,180f)] [TestCase(0.5f,180f)] [TestCase(0f,270f)] [TestCase(0.5f,270f)]
+        public void P02PursuitCanGetAroundASmallRockWithoutCrossingItsCollider(float offset,float angle)
+        {
+            var enemy=Spawn(EnemyRole.Swarm);
+            var rotation=Quaternion.Euler(0,0,angle);enemy.Body.position=rotation*enemy.Body.position;
+            enemy.transform.position=enemy.Body.position;
+            var wall=new GameObject("P02 rock");wall.transform.SetParent(root.transform);wall.layer=8;
+            wall.transform.position=rotation*new Vector2(1,offset);wall.transform.rotation=rotation;
+            var shape=wall.AddComponent<BoxCollider2D>();shape.size=new Vector2(.2f,2);
+            Physics2D.SyncTransforms();
+            for(int i=0;i<300;i++)
+            {
+                Advance(.02f);
+                Assert.That(enemy.Shape.Distance(shape).distance,Is.GreaterThanOrEqualTo(-Physics2D.defaultContactOffset-.001f),"Navigation must not bypass solid geometry.");
+            }
+            Assert.That((Quaternion.Inverse(rotation)*(Vector3)enemy.Body.position).x,Is.LessThan(.8f),"A clear route exists around the rock; the enemy must not stay stuck facing it.");
+        }
+
+        [Test]
+        public void P02AccumulatedExperienceTriggersDoNotBlockEnemyPursuit()
+        {
+            var enemy=Spawn(EnemyRole.Swarm);Vector2 before=enemy.Body.position;
+            for(int i=0;i<40;i++)
+            {
+                var prefab=AssetDatabase.LoadAssetAtPath<GameObject>("Assets/QuackQuack/Prefabs/Prototype/ExperiencePickup.prefab");
+                var pickup=Object.Instantiate(prefab);
+                pickup.transform.SetParent(root.transform);pickup.transform.position=new Vector2(1.5f+(i%5)*.1f,(i/5-4)*.1f);
+                pickup.SetActive(true);
+            }
+            Physics2D.SyncTransforms();Advance(.2f);
+            Assert.That(before.x-enemy.Body.position.x,Is.GreaterThan(.3f),"XP triggers must not consume the solid-obstacle sweep buffer.");
+        }
+
+        [Test]
+        public void P02QuackKnockbackDoesNotTurnIntoPursuitAroundARock()
+        {
+            var enemy=Spawn(EnemyRole.Swarm);Advance(0);
+            var wall=new GameObject("P02 knockback wall");wall.transform.SetParent(root.transform);wall.layer=8;
+            wall.transform.position=Vector2.right;wall.AddComponent<BoxCollider2D>().size=new Vector2(.2f,2);
+            Physics2D.SyncTransforms();Vector2 start=enemy.Body.position;
+            Assert.That(scheduler.ApplyControl(enemy,enemy.LeaseId,Vector2.left*8,1),Is.True);
+            for(int i=0;i<20;i++)Advance(.02f);
+            Assert.That(enemy.Body.position.x,Is.GreaterThan(1.59f));
+            Assert.That(enemy.Body.position.y,Is.EqualTo(start.y).Within(.001f));
+        }
+
+        [Test]
+        public void P02TelegraphedChargeKeepsItsLockedDirectionWhenBlockedByARock()
+        {
+            var enemy=Spawn(EnemyRole.Charger);Vector2 start=enemy.Body.position;Advance(0);
+            var wall=new GameObject("P02 charge wall");wall.transform.SetParent(root.transform);wall.layer=8;
+            wall.transform.position=Vector2.right;wall.AddComponent<BoxCollider2D>().size=new Vector2(.2f,2);
+            Physics2D.SyncTransforms();Advance(.21f);Advance(.2f);
+            Assert.That(enemy.Body.position.x,Is.GreaterThan(1.59f));
+            Assert.That(enemy.Body.position.y,Is.EqualTo(start.y).Within(.1f));
+        }
+
+        [Test]
+        public void P02WebCasterRepositionsWhenItsPreferredRangeIsOccluded()
+        {
+            var enemy=Spawn(EnemyRole.WebCaster);Vector2 start=enemy.Body.position;
+            var wall=new GameObject("P02 web occlusion");wall.transform.SetParent(root.transform);wall.layer=8;
+            wall.transform.position=Vector2.right;wall.AddComponent<BoxCollider2D>().size=new Vector2(.2f,2);
+            Physics2D.SyncTransforms();
+            for(int i=0;i<300&&warnings.Count==0;i++)Advance(.02f);
+            Assert.That(Vector2.Distance(enemy.Body.position,start),Is.GreaterThan(.5f),"Preferred distance is not a valid firing position behind a rock.");
+            Assert.That(warnings.Count,Is.GreaterThan(0),"Reposition until a valid telegraphed attack becomes possible.");
+        }
+
         [Test]
         public void SwarmPursuesAndSteeringIsBudgetedWithoutPerEnemyUpdate()
         {

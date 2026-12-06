@@ -100,3 +100,19 @@ direta da oportunidade de repetição espontânea.
 Complemento de versão/plataforma incorporado; os demais continuam pendentes. O original e seu hash permitem
 revisar o resumo sem publicar dados brutos pessoais. P03–P05 permanecem pendentes;
 P02 é uma ficha recebida com identificação técnica incompleta, não um aceite integral.
+
+## Investigação técnica posterior — R2, 06/12/2026
+
+Após autorização para investigar e corrigir, foram reproduzidos três defeitos ligados
+à ocorrência P02-05: nascimento dentro de rocha, perseguição parada diante de uma
+pedra contornável e aranha mantendo distância sem linha de visão. Corrigidos no
+runtime compartilhado, com 19 regressões novas; suíte final 649/649 PlayMode e
+725/725 EditMode, sem falhas ou ignorados.
+
+As classificações da tabela acima preservam o estado no recebimento da ficha.
+P02-05 passa a **reproduzido/corrigido tecnicamente; reteste Android pendente**.
+P02-01–04 não foram reproduzidos nas condições controladas descritas em
+[investigation-p02.md](investigation-p02.md); isso não invalida o autorrelato nem
+aprova ritmo, dificuldade ou comportamento de aparelho desconhecido. Nenhum
+balanceamento ou fluxo de melhoria foi alterado. O usuário autorizou continuar
+sem aparelho; R1 permanece preservada e R2 será identificada separadamente no reteste.

@@ -28,6 +28,8 @@ namespace QuackQuack.Gameplay.Enemies
         private EnemyAreaEffect[] effects;
         private readonly Dictionary<string,string> effectKeys=new Dictionary<string,string>(StringComparer.Ordinal);
         private readonly RaycastHit2D[] contacts=new RaycastHit2D[16];
+        private readonly Collider2D[] terrainContacts=new Collider2D[16];
+        private readonly ContactFilter2D terrainFilter=new ContactFilter2D{useTriggers=false,useLayerMask=true,layerMask=1<<8};
         private RunState run;private SpawnDirector director;private PoolService pools;private GameplayEventBus events;
         private PlayerController player;private Rigidbody2D playerBody;private CircleCollider2D playerShape;private EnemyBehaviorSettings settings;
         private int cursor;private double clock;private long tick,correlation;private bool ready,advancing;
@@ -150,10 +152,11 @@ namespace QuackQuack.Gameplay.Enemies
                 else SuppressedAttacks++;
             }
             if(!run.IsSimulating||!enemy.IsReady||enemy.LeaseId!=slot.Lease)return;
-            bool holding=slot.WarningUntil>0 || (d.Role==EnemyRole.WebCaster&&distance<=d.AttackRange*settings.PreferredRangeFraction);
+            bool holding=slot.WarningUntil>0 || (d.Role==EnemyRole.WebCaster&&distance<=d.AttackRange*settings.PreferredRangeFraction&&
+                Physics2D.Linecast(enemy.Body.position,player.transform.position,1<<8).collider==null);
             if(slot.Heading.sqrMagnitude>0)enemy.Body.rotation=Mathf.Atan2(slot.Heading.y,slot.Heading.x)*Mathf.Rad2Deg;
             Vector2 previous=enemy.Body.position;
-            if(!holding)Move(enemy,slot.Heading*(d.MoveSpeed*(movementSeconds-chargeSeconds)+d.ChargeSpeed*chargeSeconds));
+            if(!holding)Move(enemy,slot.Heading*(d.MoveSpeed*(movementSeconds-chargeSeconds)+d.ChargeSpeed*chargeSeconds),!charging&&chargeSeconds<=0);
             float reach=settings.ContactRadius+enemy.Shape.radius*Mathf.Max(Mathf.Abs(enemy.transform.lossyScale.x),Mathf.Abs(enemy.transform.lossyScale.y));
             if(SegmentDistance(previous,enemy.Body.position,player.transform.position)<=reach&&clock>=slot.NextContact&&
                 Physics2D.Linecast(enemy.Body.position,player.transform.position,1<<8).collider==null)
@@ -161,9 +164,34 @@ namespace QuackQuack.Gameplay.Enemies
         }
         private static float SegmentDistance(Vector2 start,Vector2 end,Vector2 point)
         {var delta=end-start;float along=delta.sqrMagnitude>0?Mathf.Clamp01(Vector2.Dot(point-start,delta)/delta.sqrMagnitude):0;return Vector2.Distance(start+delta*along,point);}
-        private void Move(PooledEnemy enemy,Vector2 displacement)
+        private void Move(PooledEnemy enemy,Vector2 displacement,bool avoidTerrain=false)
         {
+            Vector2 before=enemy.Body.position;
+            Sweep(enemy,displacement,out var obstacle);
+            if(avoidTerrain&&obstacle!=null)
+            {
+                float remaining=displacement.magnitude-Vector2.Distance(before,enemy.Body.position);
+                var separation=enemy.Shape.Distance(obstacle);
+                if(remaining>0&&separation.isValid)
+                {
+                    var outward=separation.distance>=0?separation.normal:-separation.normal;
+                    var tangent=Vector2.Perpendicular(outward).normalized;
+                    // Choose the side from the target relative to the obstacle, not
+                    // the moving enemy: otherwise a head-on pursuit oscillates.
+                    if(Vector2.Dot(tangent,playerBody.position-(Vector2)obstacle.bounds.center)<-.0001f)tangent=-tangent;
+                    Sweep(enemy,tangent*remaining,out _,obstacle);
+                }
+            }
+            enemy.Body.linearVelocity=Vector2.zero;
+            enemy.transform.SetPositionAndRotation(enemy.Body.position,Quaternion.Euler(0,0,enemy.Body.rotation));
+            enemy.State.TrySetPosition(enemy.LeaseId,enemy.Body.position);
+        }
+        private void Sweep(PooledEnemy enemy,Vector2 displacement,out Collider2D terrain,Collider2D grazing=null)
+        {
+            terrain=null;
+            Vector2 before=enemy.Body.position;
             float distance=displacement.magnitude;
+            if(distance<=0)return;
             if(distance>0)
             {
                 var filter=new ContactFilter2D{useTriggers=false,useLayerMask=true,layerMask=(1<<8)|(1<<player.gameObject.layer)};
@@ -179,9 +207,24 @@ namespace QuackQuack.Gameplay.Enemies
                         // into the player on a long step. Moving away must remain possible.
                         if(Vector2.Dot(displacement,enemy.Body.position-playerBody.position)>=0)continue;
                         approachingPlayer=true;
-                        distance=Mathf.Min(distance,Mathf.Max(0,hit.distance+Physics2D.defaultContactOffset));
+                        float allowed=Mathf.Max(0,hit.distance+Physics2D.defaultContactOffset);
+                        if(allowed<distance){distance=allowed;terrain=null;}
                     }
-                    else distance=Mathf.Min(distance,Mathf.Max(0,hit.distance-settings.CollisionSkin));
+                    else
+                    {
+                        // A cast starting in the solver's contact tolerance reports
+                        // distance zero even when following the wall tangentially.
+                        if(hit.collider==grazing&&hit.distance<=Physics2D.defaultContactOffset*2)
+                        {
+                            var gap=enemy.Shape.Distance(hit.collider);
+                            var outward=gap.distance>=0?gap.normal:-gap.normal;
+                            if(gap.isValid&&gap.distance>=-Physics2D.defaultContactOffset&&
+                                Vector2.Dot(displacement.normalized,outward)>=-.00001f)continue;
+                        }
+                        float allowed=Mathf.Max(0,hit.distance-settings.CollisionSkin);
+                        if(allowed<distance)terrain=hit.collider.gameObject.layer==8?hit.collider:null;
+                        distance=Mathf.Min(distance,allowed);
+                    }
                 }
                 enemy.Body.position+=displacement.normalized*distance;
                 if(approachingPlayer)
@@ -193,11 +236,28 @@ namespace QuackQuack.Gameplay.Enemies
                         enemy.Body.position+=separation.normal*(separation.distance+Physics2D.defaultContactOffset);
                 }
             }
-            enemy.Body.linearVelocity=Vector2.zero;
-            // The director performs physics queries again in this same frame. Rigidbody2D.position
-            // is immediate for physics but its Transform otherwise waits for the next physics step.
-            enemy.transform.SetPositionAndRotation(enemy.Body.position,Quaternion.Euler(0,0,enemy.Body.rotation));
-            enemy.State.TrySetPosition(enemy.LeaseId,enemy.Body.position);
+            // Casts can miss a grazing corner within the physics contact tolerance.
+            // Validate the resulting circular body as well, with a bounded nonalloc query.
+            var bounds=enemy.Shape.bounds;
+            int nearby=Physics2D.OverlapCircle(bounds.center,Mathf.Max(bounds.extents.x,bounds.extents.y)+settings.CollisionSkin,terrainFilter,terrainContacts);
+            if(nearby==terrainContacts.Length){enemy.Body.position=before;terrain=null;return;}
+            for(int i=0;i<nearby;i++)
+                if(KeepTerrainSkin(enemy,terrainContacts[i])&&terrain==null)terrain=terrainContacts[i];
+        }
+        private bool KeepTerrainSkin(PooledEnemy enemy,Collider2D terrain)
+        {
+            if(terrain==null)return false;
+            var gap=enemy.Shape.Distance(terrain);
+            // Correct only the sweep/solver tolerance. Deep invalid placements are
+            // rejected at spawn; this is not a teleport through an obstacle.
+            if(gap.isValid&&gap.distance<settings.CollisionSkin&&
+                gap.distance>=-settings.CollisionSkin-Physics2D.defaultContactOffset)
+            {
+                var outward=gap.distance>=0?gap.normal:-gap.normal;
+                enemy.Body.position+=outward*(settings.CollisionSkin-gap.distance);
+                return true;
+            }
+            return false;
         }
         public bool ApplyHit(PooledEnemy enemy,long lease,float damage,Vector2 attacker,int source,long combatTick)
         {

@@ -79,6 +79,20 @@ namespace QuackQuack.Tests.PlayMode
         { input.SetMove(new Vector2(value, 1)); Assert.That(input.Read().Move, Is.EqualTo(Vector2.zero)); }
 
         [Test]
+        public void P02HoldingTheTouchQuackButtonDoesNotGenerateRepeatedActivations()
+        {
+            quack.OnPointerDown(Pointer(2,Vector2.zero));
+            Assert.That(input.Read().QuackPressed,Is.True);
+            for(int i=0;i<300;i++)
+            {
+                input.SetQuack(true);
+                Assert.That(input.Read().QuackPressed,Is.False,"An unchanged held touch must not become an auto-fire edge.");
+            }
+            quack.OnPointerUp(Pointer(2,Vector2.zero));quack.OnPointerDown(Pointer(2,Vector2.zero));
+            Assert.That(input.Read().QuackPressed,Is.True);
+        }
+
+        [Test]
         public void JoystickCapturesOneFingerAndClampsDragToItsRadius()
         {
             var first = Pointer(1, new Vector2(40, 0));

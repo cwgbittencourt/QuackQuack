@@ -21,6 +21,9 @@ namespace QuackQuack.Systems.Spawning
         private readonly Transform target;
         private readonly Action<EnemyReward> reward;
         private readonly Dictionary<string, EnemyDefinition> definitions = new Dictionary<string, EnemyDefinition>(StringComparer.Ordinal);
+        private readonly Dictionary<string, float> spawnRadii = new Dictionary<string, float>(StringComparer.Ordinal);
+        private readonly Collider2D[] terrainOverlap = new Collider2D[1];
+        private readonly ContactFilter2D terrainFilter = new ContactFilter2D { useTriggers=false, useLayerMask=true, layerMask=1<<8 };
         private readonly Pending[] pending;
         private readonly Lease[] active;
         private readonly int budget, attempts;
@@ -52,6 +55,13 @@ namespace QuackQuack.Systems.Spawning
                 if(definition==null || !definition.IsValid(out _) || !pools.IsRegistered<PooledEnemy>(definition.PoolKey,PoolFamily.Enemy))
                     throw new ArgumentException("Each valid enemy definition requires a registered PooledEnemy pool.");
                 this.definitions.Add(definition.Id,definition);
+                var shape=definition.Prefab.GetComponent<CircleCollider2D>();
+                var scale=definition.Prefab.transform.lossyScale;
+                // Enclose the whole authored body (including an offset at any heading),
+                // not only its spawn center. Query storage is shared and preallocated.
+                float radius=(shape.radius+shape.offset.magnitude)*Mathf.Max(Mathf.Abs(scale.x),Mathf.Abs(scale.y));
+                if(float.IsNaN(radius)||float.IsInfinity(radius)||radius<=0)throw new ArgumentException("Enemy spawn body must have a finite positive radius.");
+                spawnRadii.Add(definition.Id,radius);
             }
             if(this.definitions.Count==0) throw new ArgumentException("Enemy catalog is empty.");
             pending=new Pending[queueCapacity]; active=new Lease[activeLimit]; this.activeLimit=activeLimit; budget=spawnBudget; attempts=attemptsPerSpawn;
@@ -121,6 +131,7 @@ namespace QuackQuack.Systems.Spawning
         private bool TryPosition(SpawnRequest request,Rect visible,out Vector2 position)
         {
             position=default;
+            float radius=spawnRadii[request.EnemyId]+Physics2D.defaultContactOffset;
             for(int i=0;i<attempts;i++)
             {
                 var point=new Vector2(request.Region.xMin+Unit()*request.Region.width,request.Region.yMin+Unit()*request.Region.height);
@@ -130,6 +141,7 @@ namespace QuackQuack.Systems.Spawning
                     point.y>=visible.yMin-exclusionPadding && point.y<=visible.yMax+exclusionPadding) continue;
                 double dx=(double)point.x-player.x, dy=(double)point.y-player.y;
                 if(dx*dx+dy*dy<(double)request.MinimumDistance*request.MinimumDistance) continue;
+                if(Physics2D.OverlapCircle(point,radius,terrainFilter,terrainOverlap)>0)continue;
                 position=point; return true;
             }
             return false;

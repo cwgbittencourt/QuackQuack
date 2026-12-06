@@ -87,6 +87,41 @@ namespace QuackQuack.Tests.PlayMode
         }
 
         [Test]
+        public void P02SpawnRejectsSolidTerrainAndCanResumeWhenTheObstacleIsRemoved()
+        {
+            var wall=new GameObject("P02 blocked spawn region");wall.transform.SetParent(target.transform);wall.layer=8;
+            wall.transform.position=new Vector2(15,15);wall.AddComponent<BoxCollider2D>().size=new Vector2(30,30);
+            Physics2D.SyncTransforms();var director=Director();director.TryEnqueue(Request(1));
+            Assert.That(director.Process(0,visible),Is.Zero,"Do not start an enemy embedded in terrain.");
+            Assert.That(director.SpawnedCount,Is.Zero);Assert.That(rewards,Is.Empty);
+            wall.SetActive(false);Physics2D.SyncTransforms();director.TryEnqueue(Request(2));
+            Assert.That(director.Process(1,visible),Is.EqualTo(1));
+        }
+
+        [TestCase(0.5f)] [TestCase(1.5f)]
+        public void P02SpawnChecksTheWholeScaledBodyRatherThanOnlyItsCenter(float scale)
+        {
+            definitions[0].Prefab.transform.localScale=Vector3.one*scale;
+            foreach(var pooled in Object.FindObjectsByType<PooledEnemy>(FindObjectsInactive.Include,FindObjectsSortMode.None))
+                if(pooled.name.StartsWith(definitions[0].Prefab.name,StringComparison.Ordinal))pooled.transform.localScale=Vector3.one*scale;
+            var wall=new GameObject("P02 grazing wall");wall.transform.SetParent(target.transform);wall.layer=8;
+            wall.transform.position=new Vector2(11,15);wall.AddComponent<BoxCollider2D>().size=new Vector2(1,5);
+            Physics2D.SyncTransforms();var director=Director();
+            director.TryEnqueue(new SpawnRequest(1,"wave","ant",1,new Rect(11.6f,15,0.01f,0.01f),5,EventPriority.Feedback,10));
+            Assert.That(director.Process(0,visible),Is.Zero,"The center is free but the enemy body overlaps the wall.");
+        }
+
+        [Test]
+        public void P02NonSolidTerrainTriggersDoNotSuppressSpawns()
+        {
+            var area=new GameObject("P02 terrain trigger");area.transform.SetParent(target.transform);area.layer=8;
+            area.transform.position=new Vector2(15,15);var shape=area.AddComponent<BoxCollider2D>();
+            shape.size=new Vector2(30,30);shape.isTrigger=true;
+            Physics2D.SyncTransforms();var director=Director();director.TryEnqueue(Request(1));
+            Assert.That(director.Process(0,visible),Is.EqualTo(1));
+        }
+
+        [Test]
         public void GlobalLimitCountsExternalEnemiesAndDisposePreservesTheirLeases()
         {
             var external=PooledEnemy.Spawn(pools,definitions[0],run,events,target.transform,Vector2.one,rewards.Add);

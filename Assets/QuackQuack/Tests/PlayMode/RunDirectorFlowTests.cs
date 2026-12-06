@@ -85,6 +85,21 @@ namespace QuackQuack.Tests.PlayMode
         private void StaticTimeline() { director.Scheduler.enabled = false; weapons.enabled = false; }
         private void BossPhase() { StaticTimeline(); director.Advance(300, bounds); director.Advance(300, bounds); director.Advance(300, bounds); }
 
+        [Test] public void P02UpgradeChoicesFreezeSimulationButDoNotRemoveTheFinalEncounter()
+        {
+            StaticTimeline();director.Advance(5,bounds);
+            Assert.That(upgrades.TryCollectExperience(10),Is.True);
+            Assert.That(run.Phase,Is.EqualTo(RunPhase.ChoosingUpgrade));
+            director.Advance(1800,bounds);
+            Assert.That(run.ElapsedSeconds,Is.EqualTo(5));Assert.That(director.BossRequests,Is.Zero);
+            var offer=upgrades.CurrentOffer;
+            Assert.That(upgrades.TryConfirm(offer.OfferId,offer.Choices[0]),Is.True);
+            Assert.That(run.IsSimulating,Is.True);
+            director.Advance(300,bounds);director.Advance(300,bounds);director.Advance(295,bounds);
+            Assert.That(run.ElapsedSeconds,Is.EqualTo(900));Assert.That(director.BossRequests,Is.EqualTo(1));
+            Assert.That(director.Boss,Is.Not.Null);Assert.That(run.Phase,Is.EqualTo(RunPhase.Boss));
+        }
+
         private void DeliverReward(long lease, string id = "formiga", int xp = 2, int coins = 1, Vector2? position = null)
         {
             typeof(RunDirector).GetMethod("Reward", BindingFlags.NonPublic | BindingFlags.Instance).Invoke(director,

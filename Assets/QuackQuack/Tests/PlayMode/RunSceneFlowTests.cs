@@ -71,6 +71,31 @@ namespace QuackQuack.Tests.PlayMode
             Assert.That(director.Result.Outcome, Is.EqualTo(RunPhase.Abandoned)); yield return null;
             Assert.That(director.LastSave.Status, Is.EqualTo(QuackQuack.Systems.Save.SaveStatus.Success));
         }
+        [UnityTest] public IEnumerator P02AuthoredLakeSpawnsKeepTheirBodiesOutOfSolidTerrain()
+        {
+            RunDirector director=null;
+            for(int i=0;i<240;i++){director=Object.FindAnyObjectByType<RunDirector>();if(director!=null&&director.Ready)break;yield return null;}
+            Assert.That(director!=null&&director.Ready,Is.True);
+            director.AutomaticTick=false;director.Scheduler.enabled=false;
+            Object.FindAnyObjectByType<QuackQuack.Gameplay.Weapons.WeaponRunner>().enabled=false;
+            var spawns=director.Spawns;spawns.ActiveLimit=200;long request=100000;
+            foreach(var definition in director.RunSettings.Catalog.CommonEnemies)
+                Assert.That(spawns.TryEnqueue(new SpawnRequest(++request,"P02 scene",definition.Id,definition.PoolMaxSize,
+                    director.RunSettings.SpawnRegion,5,QuackQuack.Core.Combat.EventPriority.Feedback,long.MaxValue)),Is.True);
+            Physics2D.SyncTransforms();
+            for(int tick=0;tick<50;tick++)spawns.Process(100000+tick,new Rect(-1,-1,2,2));
+            Assert.That(spawns.ActiveCount,Is.GreaterThan(30));
+            var filter=new ContactFilter2D{useTriggers=false,useLayerMask=true,layerMask=1<<8};
+            var overlaps=new Collider2D[16];
+            for(int i=0;i<spawns.Capacity;i++)if(spawns.TryGetActive(i,out var enemy,out _))
+            {
+                int count=enemy.Shape.OverlapCollider(filter,overlaps);
+                for(int j=0;j<count;j++)
+                    Assert.That(enemy.Shape.Distance(overlaps[j]).distance,Is.GreaterThanOrEqualTo(-.001f),
+                        "P02 authored terrain: "+enemy.Definition.Id+" at "+enemy.Body.position+" overlaps "+overlaps[j].name);
+            }
+        }
+
         private static void Capture(string filename)
         {
             var camera = Camera.main; var target = new RenderTexture(1280, 720, 24); var pixels = new Texture2D(1280, 720, TextureFormat.RGB24, false);
