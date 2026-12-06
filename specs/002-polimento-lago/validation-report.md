@@ -1,6 +1,121 @@
 # Validação transversal — Polimento 002
 
-Data: 10/11/2026. Escopo exclusivo: T048 da feature 002, concluída. Suítes completas, conteúdo, players IL2CPP e inicialização dos dois produtos reais aprovados nos limites abaixo.
+Consolidação T052 em **06/12/2026**, base `1fba7a4`. Este relatório reúne rastreabilidade,
+aceites e pendências; não declara a feature integralmente aceita. A T052 documenta
+o estado disponível mesmo com T049–T051 abertas, conforme solicitação explícita;
+não substitui seus gates nem executa T053. As seções T048/T050 abaixo preservam o
+histórico das respectivas rodadas, incluindo frases sobre tarefas ainda não iniciadas
+naquelas datas. O resumo atual e a matriz de rastreabilidade ao final prevalecem
+para consulta do estado consolidado.
+
+T048 concluída em 10/11/2026: suítes completas, conteúdo, players IL2CPP e
+inicialização dos dois produtos reais aprovados nos limites registrados.
+
+## Estado consolidado T052 — 06/12/2026
+
+Fontes normativas: [spec](spec.md), [decisões](decisions.md), [contratos](contracts/gameplay-contracts.md)
+e [tasks](tasks.md). A coluna de evidência distingue testes técnicos de aceites
+manuais dirigidos; ausência de falha não é aceite geral de gameplay.
+
+| Gate | Evidência disponível | Pendência/limite atual |
+|---|---|---|
+| Regras e integração | T048: 725 EditMode / 613 PlayMode; correção P02 em `1fba7a4`: **725/725 EditMode e 649/649 PlayMode**, zero falhas/ignorados | Contagens pertencem às revisões identificadas; a T052 não reexecutou Unity |
+| Players portáveis e conteúdo | T048: 167/167 em cada player Windows/Android IL2CPP, 67 assets validados, dois avisos URP conhecidos | Resultado histórico, anterior às correções T049/P02; não afirmar 649 executados no Android |
+| Contenção do Pato | T007: 35/35 em cada player; confirmação física Windows/teclado e S23/toque no canto inferior esquerdo | Demais locais têm evidência automatizada; nova rodada de participantes incompleta |
+| Combate/passivas e recompensas | Roteiros T023 e T032 aprovados no Windows/S23; regressões técnicas preservadas | Não preenche cobertura de cada arma/evolução na nova rodada T051 |
+| HUD/arte | T040 e T047: revisões aprovadas, hierarquia de ameaças/cartas corrigida; C2/X3 definitivos | T047 manual no Windows com usuário familiarizado e encontros antecipados; não é partida natural completa |
+| Entrada e layout | T050 R5: Xbox/DualSense Windows/S23, 8BitDo XInput Windows; teclado Windows e toque S23; quatro proporções/recortes Windows, duas paisagens S23 | **8BitDo/S23 adiado**; não generalizar para qualquer HID ou Android |
+| Desempenho | T049: 200/400, 60/30 e 900 s Windows/S23; saturação corrigida, zero recompensas pendentes nas seis capturas finais | **Android intermediário/de entrada pendentes**; GC não zero e limites dos logs preservados |
+| P02 R2 | Três defeitos de inimigos presos reproduzidos/corrigidos; APK normal ARM64 IL2CPP 1.0.1/code 2 compilado; carga Windows 65 s medida | **Reteste Android físico pendente** por decisão de continuar sem aparelho. Não inferir aceite de dificuldade/ritmo |
+| Participantes | P01 Windows/Xbox e ficha remota P02 Android R1 | **T051 aberta**: P03–P05, cobertura de armas/evoluções, identificação, critérios/retestes incompletos |
+| Entrega | T052 consolida o estado parcial explicitamente | T053 não executada; T075/001 permanece aberta independentemente desta feature |
+
+### Rastreabilidade MEL → FR → task → evidência
+
+IDs MEL correspondem ao material de origem preservado na especificação; aceites
+14/15 são critérios transversais, não MEL adicionais. Tasks concluídas indicam o
+incremento entregue, sem apagar pendências dos gates acima.
+
+| Origem | Requisito | Tasks 002 | Evidência e estado |
+|---|---|---|---|
+| MEL-001 | FR-001 — assets reconhecíveis | T041–047 | [Manifesto](art-manifest.md), [US6/T047](validation-us6.md): arte/interface e hierarquia R3 aprovadas; identificação global ainda T051 |
+| MEL-002 | FR-002 — decoração, bloqueio, água | T041–043, T046–047 | [US6](validation-us6.md): pedra reconhecida como barreira, plantas decorativas, revisão jogável aprovada; [T048](#suítes-completas-e-conteúdo) preserva regressões |
+| MEL-003 | FR-003 — XP/nível | T033–035, T038–040 | [T034](test-report-t034.md), [US5](validation-us5.md): múltiplos níveis, teto e rodapé; T050 revisa proporções/recortes |
+| MEL-004 | FR-004 — duas barras, sinais Quack | T033–035, T038–040, T045 | [US5](validation-us5.md): sem números/terreno; tarja removida e XP reposicionado por solicitação do usuário; T050 layout |
+| MEL-005 | FR-005 — dicas 10 s | T033, T036, T038–040 | [T036](test-report-t036.md), [US5](validation-us5.md): contador de simulação, pausa e troca de família sem reiniciar, roteiro Windows/S23 |
+| MEL-006 | FR-006 — armas distinguíveis | T022–023, T041–042, T044, T047 | [US3](validation-us3.md), [US6](validation-us6.md), [manifesto](art-manifest.md): feedback/arte aprovados no escopo dirigido; cobertura da nova rodada pendente |
+| MEL-007 | FR-007 — aura/oclusão | T019, T023, T044 | [T019](test-report-t019.md), [US3](validation-us3.md): alcance real, dano atrás da parede sem remover colisão do Pato; pausa/retomada |
+| MEL-008 | FR-008 — seis passivas/Sabão | T015–019, T022–023, T044 | [T022](test-report-t022.md), [US3](validation-us3.md): Sabão somente Bolhas, +16%/nível até +80% no raio, visual/prévia; novas sugestões de balanceamento ainda sem implementação autorizada |
+| MEL-009 | FR-009 — bumerangue ida/volta | T020–021, T023 | [T021](test-report-t021.md), [US3](validation-us3.md): um hit por alvo/lease por trecho, ida/volta confirmadas |
+| MEL-010 | FR-010 — cura comum | T024–028, T030–032 | [T025](test-report-t025.md), [US4](validation-us4.md): chance independente 10%, cura 15%, sem quota; pedido posterior de reduzir chance permanece sem percentual aprovado |
+| MEL-011 | FR-011 — XP/atração | T024–032 | [US4](validation-us4.md), [T049](performance-report.md): captura 3× raio físico, velocidade 1,25× água, persistência e concessão única; saturação em lote corrigida. [P02](investigation-p02.md): XP não bloqueou na condição reproduzida |
+| MEL-012 | FR-012 — especiais/cura | T024–028, T030–032, T037–040 | [US4](validation-us4.md), [US5](validation-us5.md): cura miniboss 50% garantida e barras individuais; chefe sem XP/cura conforme revisão T030 |
+| MEL-013 | FR-013 — touch/controle | T008, T010–014, T050 | [US2](validation-us2.md), [T050](#t050--matriz-física-e-visual-10112026): hotplug/contexto e retorno do toque retestados R5 nas combinações disponíveis; 8BitDo/S23 pendente |
+| MEL-014 | FR-014 — foco/menus | T009–014, T045, T050 | [Menu](menu-integration.md), [US2](validation-us2.md), T050 abaixo: cartas/relíquias/resultados, retorno e confirmação única; correções de foco/texto retestadas |
+| MEL-015 | FR-015 — famílias/bindings | T009–014, T050 | [Perfis](control-profiles.md), [US2](validation-us2.md), T050: Xbox/Menu/View, PS/Options/Create e 8BitDo Windows/XInput; remapear/persistir/restaurar aprovados no roteiro |
+| MEL-016 | FR-016 — contenção/pressão | T002–007 | [Diagnóstico](arena-diagnosis.md), [US1](validation-us1.md): reprodução anterior, correção e retorno do movimento sem remover pressão; [P02](investigation-p02.md) trata aprisionamento de inimigos separadamente |
+| Aceite 14 | FR-017 — legibilidade/Safe Area | T038–040, T045–047, T050 | [US5](validation-us5.md), [US6](validation-us6.md), T050: 96 capturas complementares e matriz física disponível; não equivale a quatro aparelhos Android |
+| Aceite 15 | FR-018 — revalidação distinta | T001, aceites por história, T048–053 | [Baseline](baseline.md), este relatório, [desempenho](performance-report.md), [playtest](playtest-report.md), [P02 R2](investigation-p02.md): consolidado parcialmente; T049–051 e T053 abertas |
+
+### Critérios de sucesso e fechamento
+
+| Critério | Evidência consolidada | Situação/ação restante |
+|---|---|---|
+| SC-001 | US1, regressões nativas e canto inferior esquerdo jogável | Matriz técnica aprovada; não inventar cobertura manual dos outros locais |
+| SC-002 | US2/T050 e hotfix Input System R5 | Parcial por 8BitDo/S23 adiado; conservar comandos/contexto nos retestes futuros |
+| SC-003 | US3, aura/Bolhas/ida-volta e seis passivas | Aceite dirigido Windows/S23 registrado; cobertura T051 continua separada |
+| SC-004 | US4, cura comum/miniboss/cheia/descarte/pausa | Política vigente validada; pedido de reduzir frequência não redefine o contrato |
+| SC-005 | US4/US5, XP/níveis/atração e batching T049 | Regressões e roteiros disponíveis aprovados; relato P02 de objetos azuis continua sem identificação conclusiva |
+| SC-006 | US5/US6/T050, quatro proporções e recortes Windows, duas paisagens S23 | Matriz disponível aprovada após correções; não extrapolar hardware ausente |
+| SC-007 | P01 e P02, duas fichas | Não atendido: mínimo cinco, identificação e cobertura de cada arma/evolução/reteste |
+| SC-008 | T049 Windows/S23, 200/400 e sessões longas | Parcial: intermediário/entrada ausentes; R2 P02 sem medição Android atual |
+| SC-009 | Critérios 1–15 discriminados no playtest-report | Parcial: rodada incompleta; T075 antiga não é encerrada |
+
+### Hardware, resultados e revisões
+
+Windows medido: Windows 11, Ryzen 7 5800X3D, RTX 4070 Ti; S23 Ultra SM-S918B,
+Android 17/API 37 nas sessões registradas. Teclado físico sem modelo informado;
+Xbox Series e DualSense via Bluetooth nos dois sistemas; 8BitDo Ultimate C 2,4 GHz
+via receptor em XInput somente Windows. Aparelho/OS/entrada de P02 não informados;
+o ZIP Android R1 foi confirmado por hashes, sem assumir que P02 usou o S23.
+
+T049 final (`d378efd`): Total Used Memory máximo 355,84 MiB Windows / 367,77 MiB
+S23 nas seis capturas; zero recompensas pendentes. Referência **provisória** 400 MiB
+aprovada só para esse contador Windows/S23, incluindo diagnóstico. GC não zero,
+travadas pontuais Windows e mensagens Java históricas descritas em performance-report;
+não aprovar RAM total ou ausência absoluta de vazamentos.
+
+P02 (`1fba7a4`): spawn sobre rocha, contorno local e aranha sem linha de visão
+corrigidos. Últimas suítes 725/725 e 649/649; APK R2 normal 1.0.1/code 2, GUID
+`fb118916637d4c8f99e194df01792ea6`, SHA-256
+`b24aa0e83a21385241df6b211126113f01686ea8814bcc638e42bdae6aaaaf83`.
+Windows diagnóstico 65 s: 60,00 FPS nas fases 200/400, p95 16,669/16,668 ms,
+máximo 356,57 MiB, zero pendências; duas perdas de foco, GC não zero e mensagem
+nativa de cleanup registrados. Não é A/B equivalente nem aceite Android.
+Detalhes/reproduções e limites em [investigation-p02.md](investigation-p02.md).
+
+### Pendências preservadas e retomada
+
+- **T049:** obter Android intermediário e de entrada, executar os cenários e medir
+  metas por classe; não reutilizar S23 como substituto.
+- **T050/US2:** 8BitDo/S23 permanece adiado pelo usuário; retomar somente quando
+  disponibilizado, com reconhecimento pelo Android e matriz física real.
+- **T051:** reunir P03–P05, completar cobertura/identificação/critério 1–15 e retestar
+  defeitos corrigidos. P02 R2 precisa execução Android física; usuário autorizou
+  investigação sem aparelho. Esclarecer objetos azuis, duração/relógio, entrada e
+  interrupções sem concluir que relatos não reproduzidos foram resolvidos.
+- Sugestões de balanceamento: reduzir cura comum e ampliar Sabão novamente,
+  registradas na T032, continuam fora deste incremento; não alterar valores ou
+  fechar feedback de dificuldade por documentação.
+- **T075 da feature 001:** [relatório próprio](../001-prototipo-lago/validation-report.md)
+  permanece parcial, com critérios de experiência/hardware sem evidência. Não
+  marcar seu checkbox com base nesta consolidação.
+- **T053:** reconciliação final ainda não executada. T052 concluída como documentação
+  do estado parcial, sem publicar produto nem aprovar globalmente a feature.
+
+Validação T052: conferir links locais, IDs MEL/FR/tasks, comandos contra APIs Editor,
+contagens/XML e identidade do APK R2; `git diff --check`. Somente Markdown alterado;
+nenhuma suíte/build foi repetida nem teste físico executado nesta task.
 
 ## Origem e isolamento
 

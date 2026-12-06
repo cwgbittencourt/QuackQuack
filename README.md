@@ -2,8 +2,9 @@
 
 Protótipo de sobrevivência 2D da **CEMG Games**, desenvolvido em Unity. O jogador controla o Pato
 no bioma Lago, alterna entre água e terra e usa o Quack com uma reserva de Fôlego para controlar
-inimigos e projéteis. A progressão planejada inclui armas, passivas, evoluções e encontros em uma
-partida de 15 minutos.
+inimigos e projéteis. A progressão inclui armas, passivas, evoluções e encontros do Lago.
+O chefe é solicitado aos 15 minutos de simulação; a vitória ocorre ao derrotá-lo.
+Pausas e escolhas suspendem o relógio.
 
 > Em desenvolvimento. Este repositório contém o projeto Unity e os artefatos do Spec Kit necessários
 > para continuar o trabalho. Inclui a orquestração jogável da partida e uma arena de treino;
@@ -12,9 +13,48 @@ partida de 15 minutos.
 ## Imagens do jogo
 
 Abra **RunBootstrap** para a partida do Lago ou **Bootstrap** para a arena de treino.
-Arte e áudio são temporários. Capturas de playtest serão adicionadas com o aceite do MVP.
+Direção cartoon e arte integrada foram aprovadas nos roteiros da feature 002;
+áudio permanece provisório. A nova rodada de participantes ainda está incompleta.
 
-## Estado da entrega
+## Estado atual — Polimento do Lago (002)
+
+Consolidação T052 em **06/12/2026**, runtime `1fba7a4`. Progresso atual em
+[tasks 002](specs/002-polimento-lago/tasks.md); rastreabilidade MEL→FR→task→evidência,
+aceites por revisão e limites em [validação consolidada](specs/002-polimento-lago/validation-report.md).
+
+| Entrega | Estado |
+|---|---|
+| Contenção, controles, combate/passivas, cura/atração, HUD e arte (T001–048) | Incrementos e aceites dirigidos registrados; US2/8BitDo Android tem pendência explícita |
+| T049 — desempenho | Windows/S23 medidos; Android intermediário e de entrada pendentes |
+| T050 — entradas/layout | Combinações disponíveis retestadas; 8BitDo/S23 adiado |
+| T051 — nova rodada | Duas fichas (P01/P02); faltam participantes, cobertura e retestes |
+| Correções P02 R2 | Três defeitos de inimigos presos corrigidos; APK compilado, reteste Android físico pendente |
+| T052 — documentação | Rastreabilidade, comandos e pendências consolidados |
+| T053 — reconciliação final | Não executada |
+
+Últimas suítes técnicas: **725/725 EditMode e 649/649 PlayMode**, sem falhas ou
+ignorados, na correção P02. T048 histórica: **167/167 por player IL2CPP** Windows/
+Android e 67 assets validados (dois avisos URP). Esses totais não equivalem a
+649 testes executados no Android. [Investigação e APK R2](specs/002-polimento-lago/investigation-p02.md).
+
+Hardware registrado: Windows 11/Ryzen 7 5800X3D/RTX 4070 Ti; S23 Ultra SM-S918B,
+Android 17/API 37. Xbox Series/DualSense Bluetooth nos dois sistemas e 8BitDo
+Ultimate C 2,4 GHz/XInput no Windows. T049 final: memória máxima do contador Unity
+355,84 MiB Windows / 367,77 MiB S23; zero recompensas pendentes nas seis capturas.
+GC não zero e limites de memória/foco/logs em
+[performance-report](specs/002-polimento-lago/performance-report.md). S23 não aprova
+as classes Android ausentes; T075 da feature 001 continua aberta.
+
+Para jogar a versão atual no Editor, abrir
+`Assets/QuackQuack/Scenes/RunBootstrap.unity` e clicar Play. WASD/setas movem,
+Espaço aciona Quack, Esc pausa e R abre Relíquias. Vida/fôlego são barras com ícones,
+XP/nível fica no rodapé. `Bootstrap.unity`/Lake é a arena legada de treino.
+Para testes, builds normais Windows/Android, ADB e profiling, usar o
+[quickstart 002](specs/002-polimento-lago/quickstart.md), com comandos e identidades
+separados para produto, test player e diagnóstico. Builds/logs são locais e não
+acompanham o clone. A T052 só alterou documentação; não gerou novos binários.
+
+## Histórico da entrega — Protótipo 001
 
 | Etapa | Estado |
 |---|---|
@@ -77,13 +117,12 @@ Arte e áudio são temporários. Capturas de playtest serão adicionadas com o a
 | T076: formulário de playtest SC-001 a SC-005 e rastreabilidade | Concluída; coleta ainda não realizada |
 | T077: comandos de validação, aparelhos e resultados no quickstart | Concluída |
 | T078: auditoria de escopo do protótipo | Concluída; nenhuma remoção necessária |
-| Multiplataforma e desempenho | Planejados |
+| Multiplataforma e desempenho | Validação parcial; consultar T075 e consolidação 002 |
 
-A fonte de verdade do progresso é [tasks.md](specs/001-prototipo-lago/tasks.md).
-Alguns scripts de gameplay de T022 em diante já foram iniciados e fazem parte deste snapshot para
-preservar o trabalho e as dependências dos testes. A presença desses arquivos **não significa que
-as respectivas tarefas estejam concluídas**: faltam revisão, integração, dados autorais e montagem
-da arena. T022–T074 foram revisadas e concluídas; a próxima tarefa é **T075**.
+A fonte de verdade do protótipo original é [tasks 001](specs/001-prototipo-lago/tasks.md).
+T022–T074 foram revisadas e concluídas; T075 continua parcial. Os números a seguir
+pertencem às rodadas históricas da 001. Para a implementação atual, consultar
+o estado 002 acima; não encerrar gates antigos por inferência.
 
 Validação T074: **254/254 PlayMode** e **4/4 no player Windows IL2CPP**.
 Com 400 inimigos e alvo 60, foram medidos 59,86 FPS no Windows e 59,93 FPS no
@@ -273,8 +312,8 @@ $projectRoot = (Get-Location).Path
 New-Item -ItemType Directory -Force -Path TestResults, Logs | Out-Null
 
 # Executar cada comando e aguardar sua conclusão antes do próximo.
-& $unityEditor -batchmode -nographics -projectPath $projectRoot -runTests -testPlatform EditMode -testResults "$projectRoot\TestResults\editmode.xml" -logFile "$projectRoot\Logs\editmode.log"
-& $unityEditor -batchmode -nographics -projectPath $projectRoot -runTests -testPlatform PlayMode -testResults "$projectRoot\TestResults\playmode.xml" -logFile "$projectRoot\Logs\playmode.log"
+& $unityEditor -batchmode -projectPath $projectRoot -runTests -testPlatform EditMode -testFilter QuackQuack.Tests -testResults "$projectRoot\TestResults\editmode.xml" -logFile "$projectRoot\Logs\editmode.log"
+& $unityEditor -batchmode -projectPath $projectRoot -runTests -testPlatform PlayMode -testFilter QuackQuack.Tests -testResults "$projectRoot\TestResults\playmode.xml" -logFile "$projectRoot\Logs\playmode.log"
 ```
 
 Em um terminal que não aguarda aplicativos gráficos, executar os comandos individualmente e
@@ -300,12 +339,15 @@ Leia nesta ordem:
 2. [Especificação](specs/001-prototipo-lago/spec.md) e [plano](specs/001-prototipo-lago/plan.md).
 3. [Modelo de dados](specs/001-prototipo-lago/data-model.md) e [contratos](specs/001-prototipo-lago/contracts/gameplay-contracts.md).
 4. [Tarefas](specs/001-prototipo-lago/tasks.md), [validação](specs/001-prototipo-lago/quickstart.md) e relatório de testes.
+5. Para a feature atual: [spec 002](specs/002-polimento-lago/spec.md),
+   [plano](specs/002-polimento-lago/plan.md), [tasks](specs/002-polimento-lago/tasks.md)
+   e [quickstart](specs/002-polimento-lago/quickstart.md).
 
 O ponteiro `.specify/feature.json` é estado local e não acompanha o clone. Para selecionar a feature
 existente, abra PowerShell 7 na raiz do repositório e execute:
 
 ```powershell
-$env:SPECIFY_FEATURE_DIRECTORY = 'specs/001-prototipo-lago'
+$env:SPECIFY_FEATURE_DIRECTORY = 'specs/002-polimento-lago'
 pwsh -NoProfile -File .specify/scripts/powershell/check-prerequisites.ps1 -Json -RequireTasks -IncludeTasks
 ```
 
@@ -316,10 +358,10 @@ executar a validação correspondente, atualizar seu checkbox e parar para revis
 Não executar todo `tasks.md` de uma vez. Exemplo de solicitação ao assistente:
 
 ```text
-$speckit-implement T022 somente. Valide a task, atualize tasks.md e pare.
+$speckit-implement 002 T053 somente. Valide a task, atualize tasks.md e pare.
 ```
 
-Criar uma branch por incremento, por exemplo `task/T022-player-state`, e revisar o diff antes do
+Ao criar branch por incremento, usar por exemplo `codex/002-t053-reconciliacao`, e revisar o diff antes do
 commit. Manter scripts em andamento que pertencem a outras tarefas identificados como pendentes.
 
 ## Estrutura e versionamento

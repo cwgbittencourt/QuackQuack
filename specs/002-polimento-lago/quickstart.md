@@ -1,6 +1,42 @@
 # Guia de validação — Polimento do Lago
 
-Planejamento de 03/11/2026; comandos abaixo serão executados após implementar as tasks correspondentes. Nenhuma aprovação de gameplay, teste ou desempenho é declarada aqui. Regras: [spec](spec.md), [modelo](data-model.md), [contratos](contracts/gameplay-contracts.md), [tasks](tasks.md).
+Atualizado na T052 em **06/12/2026**, base `1fba7a4`. Comandos para reproduzir
+validações; não são prova de execução nesta task. Estado/evidências e matriz
+MEL→FR→task em [validation-report.md](validation-report.md). Regras:
+[spec](spec.md), [modelo](data-model.md), [contratos](contracts/gameplay-contracts.md), [tasks](tasks.md).
+
+## Estado e execução jogável
+
+- Abrir o projeto no Unity **6000.4.3f1**, carregar
+  `Assets/QuackQuack/Scenes/RunBootstrap.unity` e clicar Play para a partida atual
+  LakeRun. `Bootstrap.unity`/Lake é a arena legada de treino, não a partida normal.
+- Teclado: WASD/setas, Espaço para Quack, Esc para pausa e R para Relíquias.
+  Controle: sul A/Cross confirma/Quack, leste B/Circle retorna, Menu/Options pausa,
+  View/Create abre Relíquias; bindings/família efetivos aparecem em CONTROLES.
+  Toque é exibido quando não há controle disponível. Não injetar teclas para
+  declarar aceite físico.
+- Vida/fôlego são duas barras com ícones; XP/nível no rodapé, sem tarja de status.
+  Dicas duram 10 s de simulação. Minibosses têm barras próprias. Chefe é solicitado
+  aos 15 min **simulados**, e vitória depende de derrotá-lo; escolhas/pausa suspendem
+  o relógio, e tempo real não é uma duração fixa da partida.
+- Última revisão técnica P02: **725/725 EditMode e 649/649 PlayMode**, sem falhas/
+  ignorados. T048 histórica: 167/167 em cada player IL2CPP e conteúdo 67 assets,
+  dois avisos URP. Não atribuir os testes novos ao player Android histórico.
+- Windows/S23 têm os roteiros físicos registrados; Android intermediário/entrada,
+  8BitDo/S23, participantes/cobertura T051 e reteste Android P02 R2 permanecem
+  pendentes. T075 antiga continua aberta. Ver [gates consolidados](validation-report.md#estado-consolidado-t052--06122026).
+
+## Selecionar esta feature no Spec Kit
+
+Na raiz, executar em PowerShell 7:
+
+```powershell
+$env:SPECIFY_FEATURE_DIRECTORY = 'specs/002-polimento-lago'
+pwsh -NoProfile -File .specify/scripts/powershell/check-prerequisites.ps1 -Json -RequireTasks -IncludeTasks
+```
+
+Conferir que FEATURE_DIR termina em `specs/002-polimento-lago`; o ponteiro local
+não altera branch nem autoriza executar todas as tasks. Solicitar só a task/intervalo.
 
 ## Preparação
 
@@ -37,7 +73,7 @@ function Invoke-ValidationUnity {
 
 ```powershell
 foreach ($suite in @('EditMode', 'PlayMode')) {
-    Invoke-ValidationUnity @('-batchmode', '-projectPath', $copy, '-buildTarget', 'Win64', '-runTests', '-testPlatform', $suite, '-testResults', (Join-Path $results "$suite.xml"), '-logFile', (Join-Path $logs "$suite.log"))
+    Invoke-ValidationUnity @('-batchmode', '-projectPath', $copy, '-buildTarget', 'Win64', '-runTests', '-testPlatform', $suite, '-testFilter', 'QuackQuack.Tests', '-testResults', (Join-Path $results "$suite.xml"), '-logFile', (Join-Path $logs "$suite.log"))
     [xml]$xml = Get-Content (Join-Path $results "$suite.xml") -Raw
     $run = $xml.'test-run'
     if ($run.result -ne 'Passed' -or [int]$run.total -le 0 -or [int]$run.failed -ne 0 -or [int]$run.skipped -ne 0) { throw "Suíte não aprovada: $suite" }
@@ -62,7 +98,12 @@ foreach ($target in @(
 }
 ```
 
-O filtro contém classes novas planejadas, não disponíveis antes das tasks. Conferir descoberta por classe além do total positivo para não aprovar execução parcial silenciosa. Setup/fixtures de runtime não podem depender de UnityEditor. Para testes Android, conectar exatamente um aparelho ADB autorizado como no guia 001. Registrar modelo/OS/entrada, nunca serial.
+O filtro contém classes existentes, porém é somente um subconjunto. Conferir
+descoberta por classe além do total positivo para não aprovar execução parcial
+silenciosa. Setup/fixtures de runtime não podem depender de UnityEditor. Para testes
+Android, conectar exatamente um aparelho ADB autorizado como no guia 001. Registrar
+modelo/OS/entrada, nunca serial. Validar também `failed=0`, resultado Passed e as
+contagens esperadas por classe em cada XML.
 
 Na T048, a seleção ampliada também inclui CartoonActorVisualTests, CombatArtTests, LakeWaterAnimationTests, BubbleAreaTests, AuraOcclusionTests, PassiveIntegrationTests, QuackFeedbackTests e UpgradeFeedbackTests. As duas últimas usam as cenas legadas Bootstrap/Lake: preserve essas cenas habilitadas na lista do **test player**, junto de RunBootstrap/LakeRun. Não substitua a lista do test player apenas pelas cenas de produção. O PrototypeBuildPipeline continua selecionando explicitamente somente RunBootstrap/LakeRun para o produto real.
 
@@ -110,7 +151,60 @@ Para retestar, aguarde todos os Editors/compiladores antes das medições Window
 
 Rodada com pelo menos cinco participantes conforme spec SC-007 e [formulário existente](../001-prototipo-lago/playtest-form.md), estendido aos MEL e critérios 1–15: identificação sem explicação, ações do controle, cura/coleta, alcance real, percepção de Bolhas, justiça sob pressão e vontade de repetir. Cobrir cada arma/evolução ao longo da rodada; registrar falhas e retestar. O novo relatório não encerra T075 antiga automaticamente.
 
-Relatórios futuros: baseline.md, arena-diagnosis.md, validation-us1.md até validation-us6.md, performance-report.md, playtest-report.md e validation-report.md nesta feature; screenshots/logs/XML são anexos locais regeneráveis referenciados por execução/commit, não assets do produto. Não criar relatórios com aprovação fictícia antes de executar.
+Relatórios disponíveis: [baseline](baseline.md), [diagnóstico](arena-diagnosis.md),
+[US1](validation-us1.md), [US2](validation-us2.md), [US3](validation-us3.md),
+[US4](validation-us4.md), [US5](validation-us5.md), [US6](validation-us6.md),
+[desempenho](performance-report.md), [playtest](playtest-report.md) e
+[validação consolidada](validation-report.md). Screenshots/logs/XML são anexos locais
+regeneráveis referenciados por execução/commit, não assets do produto.
+
+## Artefatos identificados e reteste P02
+
+Os pacotes remotos R1 de 11/11 estão documentados em
+[distribuição](playtest-distribution/README.md); preservar os ZIPs usados pelos
+participantes. Não misturar seus relatos com um APK novo.
+
+APK normal Android **R2** corrigido, compilado em 06/12:
+`Builds/T051/P02InvestigationProject/Builds/P02-R2/Android/QuackQuack-T051-P02-R2.apk`.
+Pacote `com.cemggames.quackquack.playtest002`, versão 1.0.1/code 2, ARM64 IL2CPP,
+SDK mínimo 25/target 36, sem laboratório; SHA-256
+`b24aa0e83a21385241df6b211126113f01686ea8814bcc638e42bdae6aaaaf83`.
+Mesma assinatura pública R1, permitindo atualização preservando dados; não apagar
+save para comparar sem registrar a condição. O helper privado P02 não faz parte
+do clone e não é necessário ao pipeline normal. Os caminhos Builds são locais,
+ignorados e podem não existir após um clone novo; usar o pipeline acima para
+compilar produção, identificando novo hash/versão/commit antes de retestar.
+
+Quando houver aparelho autorizado, conferir hash antes de instalar, desbloquear
+e manter em primeiro plano. Exemplo com ADB do módulo Android da Unity:
+
+```powershell
+$adb = 'C:/Program Files/Unity/Hub/Editor/6000.4.3f1/Editor/Data/PlaybackEngines/AndroidPlayer/SDK/platform-tools/adb.exe'
+$apk = Join-Path $repo 'Builds/T051/P02InvestigationProject/Builds/P02-R2/Android/QuackQuack-T051-P02-R2.apk'
+if ((Get-FileHash -LiteralPath $apk -Algorithm SHA256).Hash -ne 'B24AA0E83A21385241DF6B211126113F01686EA8814BCC638E42BDAE6AAAAF83') { throw 'APK diferente da R2 registrada.' }
+& $adb devices
+# Prosseguir somente com um aparelho autorizado; não publicar o serial.
+& $adb install -r $apk
+if ($LASTEXITCODE -ne 0) { throw 'Instalação falhou.' }
+```
+
+Abrir QuackQuack Playtest 002 pelo launcher; retestar spawn junto de pedras/cantos,
+perseguição e aranha com obstáculo, preservando a pressão. Registrar modelo/OS,
+entrada, versão, relógio de simulação e passos/posição de qualquer bloqueio.
+Rever Quack, melhoria, pausa, Relíquias e resultado/reinício, além de coletar log
+do processo. APK compilado não aprova execução física: esse reteste **não foi
+executado** após a correção, por decisão de continuar sem aparelho. Objetos azuis,
+ritmo/dificuldade e duração percebida ainda requerem esclarecimento. Detalhes em
+[investigação P02](investigation-p02.md); não alterar balanceamento neste roteiro.
+
+Hardware das evidências: Windows 11/Ryzen 7 5800X3D/RTX 4070 Ti e S23 Ultra
+SM-S918B/Android 17/API 37. Xbox Series/DualSense Bluetooth nos dois sistemas,
+8BitDo Ultimate C 2,4 GHz/XInput somente Windows; aparelho de P02 desconhecido.
+T049 final: memória máxima Unity 355,84 MiB Windows / 367,77 MiB S23 e zero
+recompensas pendentes nas seis capturas. P02 R2 Windows 65 s: 200/400 a ~60 FPS,
+356,57 MiB máximo, duas perdas de foco e GC não zero. Esses dados não substituem
+intermediário/entrada ou a medição Android da R2. Consultar os relatórios antes
+de interpretar orçamento, latência ou comparação entre revisões.
 
 
 **Revisão T030 (05/11/2026):** chefe final sem XP nem cura; moedas, vitória e registros preservados uma vez. Pickups pendentes são cancelados no término, sem coleta automática. Esta decisão substitui referências anteriores a XP do chefe; ver [decisions.md](decisions.md) e o relatório T030.
