@@ -1,6 +1,8 @@
 # Validação transversal — Polimento 002
 
-Consolidação T052 em **06/12/2026**, base `1fba7a4`. Este relatório reúne rastreabilidade,
+Consolidação T052 em **06/12/2026**, base `1fba7a4`. Reconciliação T053 posterior em
+[convergence-report.md](convergence-report.md), sem nova execução física ou alteração de runtime.
+Este relatório reúne rastreabilidade,
 aceites e pendências; não declara a feature integralmente aceita. A T052 documenta
 o estado disponível mesmo com T049–T051 abertas, conforme solicitação explícita;
 não substitui seus gates nem executa T053. As seções T048/T050 abaixo preservam o
@@ -28,7 +30,7 @@ manuais dirigidos; ausência de falha não é aceite geral de gameplay.
 | Desempenho | T049: 200/400, 60/30 e 900 s Windows/S23; saturação corrigida, zero recompensas pendentes nas seis capturas finais | **Android intermediário/de entrada pendentes**; GC não zero e limites dos logs preservados |
 | P02 R2 | Três defeitos de inimigos presos reproduzidos/corrigidos; APK normal ARM64 IL2CPP 1.0.1/code 2 compilado; carga Windows 65 s medida | **Reteste Android físico pendente** por decisão de continuar sem aparelho. Não inferir aceite de dificuldade/ritmo |
 | Participantes | P01 Windows/Xbox e ficha remota P02 Android R1 | **T051 aberta**: P03–P05, cobertura de armas/evoluções, identificação, critérios/retestes incompletos |
-| Entrega | T052 consolida o estado parcial explicitamente | T053 não executada; T075/001 permanece aberta independentemente desta feature |
+| Entrega | T052 consolida o estado parcial; T053 reconcilia catálogo, decisões, manifesto e constituição | Feature parcialmente validada; T075/001 permanece aberta independentemente desta feature |
 
 ### Rastreabilidade MEL → FR → task → evidência
 
@@ -110,8 +112,9 @@ Detalhes/reproduções e limites em [investigation-p02.md](investigation-p02.md)
 - **T075 da feature 001:** [relatório próprio](../001-prototipo-lago/validation-report.md)
   permanece parcial, com critérios de experiência/hardware sem evidência. Não
   marcar seu checkbox com base nesta consolidação.
-- **T053:** reconciliação final ainda não executada. T052 concluída como documentação
-  do estado parcial, sem publicar produto nem aprovar globalmente a feature.
+- **T053:** reconciliação documental concluída posteriormente, com lacunas em
+  [convergence-report.md](convergence-report.md). T052/T053 não publicam produto nem
+  aprovam globalmente a feature; as validações acima continuam pendentes.
 
 Validação T052: conferir links locais, IDs MEL/FR/tasks, comandos contra APIs Editor,
 contagens/XML e identidade do APK R2; `git diff --check`. Somente Markdown alterado;

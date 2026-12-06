@@ -4,6 +4,14 @@
 **Input**: specs/002-polimento-lago/spec.md, derivada de Melhorias.md e imagem de decisões.
 **Status**: Planejamento concluído após aprovação de D1–D8 em 03/11/2026. Execução somente mediante task/intervalo solicitado.
 
+**Reconciliação T053 — 06/12/2026:** este documento preserva o plano e suas
+revisões históricas; trechos sobre implementação futura descrevem o momento do
+planejamento. Implementação e aceites disponíveis estão em [tasks](tasks.md) e
+[validação consolidada](validation-report.md). [Reconciliação final](convergence-report.md)
+registra o catálogo entregue, mudanças aprovadas e lacunas. Feature parcialmente
+validada: T014/T049–T051 e T075 antiga continuam abertas; T053 documental não
+dispensa os gates de hardware/participantes nem autoriza novas funcionalidades.
+
 ## Summary
 
 Corrigir expulsão do Pato, completar controle/menus, aplicar passivas e ajustar aura/bumerangue; depois integrar cura/atração, HUD simplificado e linguagem cartoon no elenco existente. Preservar regras compartilhadas, Safe Area, pooling e desempenho. A causa da expulsão ainda é hipótese até reprodução instrumentada; [research.md](research.md) distingue constatações e propostas.

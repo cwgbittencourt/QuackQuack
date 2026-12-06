@@ -30,7 +30,7 @@ aceites por revisão e limites em [validação consolidada](specs/002-polimento-
 | T051 — nova rodada | Duas fichas (P01/P02); faltam participantes, cobertura e retestes |
 | Correções P02 R2 | Três defeitos de inimigos presos corrigidos; APK compilado, reteste Android físico pendente |
 | T052 — documentação | Rastreabilidade, comandos e pendências consolidados |
-| T053 — reconciliação final | Não executada |
+| T053 — reconciliação final | Documentada; feature parcialmente validada, lacunas preservadas |
 
 Últimas suítes técnicas: **725/725 EditMode e 649/649 PlayMode**, sem falhas ou
 ignorados, na correção P02. T048 histórica: **167/167 por player IL2CPP** Windows/
@@ -52,7 +52,9 @@ XP/nível fica no rodapé. `Bootstrap.unity`/Lake é a arena legada de treino.
 Para testes, builds normais Windows/Android, ADB e profiling, usar o
 [quickstart 002](specs/002-polimento-lago/quickstart.md), com comandos e identidades
 separados para produto, test player e diagnóstico. Builds/logs são locais e não
-acompanham o clone. A T052 só alterou documentação; não gerou novos binários.
+acompanham o clone. T052/T053 só alteraram documentação; não geraram novos binários.
+A [reconciliação T053](specs/002-polimento-lago/convergence-report.md) compara
+catálogo, decisões, manifesto e constituição e registra as condições de fechamento.
 
 ## Histórico da entrega — Protótipo 001
 

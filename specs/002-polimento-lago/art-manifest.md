@@ -1,5 +1,13 @@
 # Manifesto artístico do Lago — T041
 
+**Leitura atualizada pela T053 (06/12/2026):** o inventário/propostas T041 abaixo
+é histórico. As seções T042–T047 registram fontes, parâmetros efetivos, revisões
+e aceites dos lotes entregues; C2/X3 foram tornados definitivos na T047. Não tratar
+propostas iniciais de sheets/compressão como produção obrigatória ou ignorar os
+aceites posteriores por causa do estado inicial. Ver [reconciliação](convergence-report.md)
+e [validação transversal](validation-report.md) para limites atuais de gameplay,
+hardware e desempenho. Nenhuma arte ou licença foi alterada nesta reconciliação.
+
 Inventário em 09/11/2026, base `665bbf1`, Unity 6000.4.3f1. Entrega documental de FR-001/002/006 e contrato C7. A direção cartoon está aprovada em D8; **nenhum asset final ou cena-amostra está aprovado por este inventário**. T042 produz a amostra e pede aceite antes dos lotes T043–T046. Não há alteração de arte, colisão, balanceamento ou importação nesta task.
 
 ## Referências, origem e licença
