@@ -1,8 +1,9 @@
 # T051 — nova rodada de gameplay do Lago
 
 Rodada `002-T051-R1`, protocolo v1, aberta em 11/11/2026 (America/Sao_Paulo).
-**Coleta parcial, sem aceite global:** mínimo cinco participantes; P01 avaliado,
-P02–P05 ainda não recrutados. Nenhuma resposta anterior conta como nova sessão.
+**Coleta parcial, sem aceite global:** mínimo cinco participantes; fichas de P01 e
+P02 recebidas, P03–P05 pendentes. Atualização de P02 em 06/12/2026; data de sua
+sessão não informada. Nenhuma resposta de validações anteriores conta como nova sessão.
 O usuário autorizou começar por ele e reunir os demais depois.
 
 ## Condições e fontes
@@ -80,13 +81,13 @@ Git; versionar apenas resumo anonimizado. Não enviar convites a terceiros sem p
 | Código | Familiaridade | Plataforma/entrada | Sessão nova | Identificação sem explicação | Estado |
 |---|---|---|---|---|---|
 | P01 | Conhece o jogo e revisões anteriores | Windows/Xbox; conexão/modelo exato não reconfirmados | S01 encerrada voluntariamente | Identificou os cinco grupos apresentados | Identificação consolidada; cobertura complementar pendente |
-| P02 | A confirmar | A confirmar | Não iniciada | Não coletada | Recrutamento pendente |
+| P02 | Não informada | Android; pacote de 11/11 confirmado; aparelho/entrada desconhecidos | Autorrelato de ~30 min e encerramento voluntário | Parcial; XP/bloqueios/decoração exigem esclarecimento | Ficha recebida em 06/12; ocorrências pendentes de reprodução |
 | P03 | A confirmar | A confirmar | Não iniciada | Não coletada | Recrutamento pendente |
 | P04 | A confirmar | A confirmar | Não iniciada | Não coletada | Recrutamento pendente |
 | P05 | A confirmar | A confirmar | Não iniciada | Não coletada | Recrutamento pendente |
 
 Copiar a [ficha individual](playtest-session-template.md) por participante/sessão.
-Resultados via chat podem ser evidência de relato; distinguir de observação direta
+Resultados via chat ou ficha remota podem ser evidência de relato; distinguir de observação direta
 ou inspeção de logs. Resposta genérica não comprova elementos que não foram apresentados.
 
 ### P01 / S01 — resultado parcial
@@ -154,16 +155,47 @@ Evidências locais ignoradas: `Logs/Polimento002/T051/windows-build.log`,
 runtime inalterado desde T049, que registrou 725/725 EditMode e 630/630 PlayMode.
 Esses números são contexto técnico identificado, não resultado de gameplay T051.
 
+### P02 — autorrelato Android recebido em 06/12/2026
+
+[Ficha consolidada e triagem](playtest-p02.md), com fonte externa e SHA-256;
+o original não integra o Git. Organizador confirmou o ZIP Android distribuído;
+hashes do ZIP e APK interno correspondem à entrega de 11/11. Identidade do aparelho,
+versão do sistema, entrada, condições iniciais e data da sessão permanecem ausentes.
+Nenhuma observação direta ou log do aparelho foi recebido.
+
+P02 elogiou avatar, apresentação das armas e leitura dos recursos. Reconheceu cura,
+objetos azuis coletáveis e ameaças descritas como formigas, abelhas, besouros e uma
+mosca gigante. A atração próxima foi percebida. Não informou arma/evolução específica
+e marcou Sabão como não avaliado. Não converter mosca gigante em ID de miniboss/chefe
+nem o elogio geral em cobertura do catálogo.
+
+Relatou aproximadamente 30 minutos e desistência, porque parecia não terminar;
+não informou reinício. Disse que manter Quack pressionado afasta os inimigos,
+quase não perdia vida, não morreu e achava que o jogo parava muito. Também atribuiu
+bloqueio de inimigos ao acúmulo de bolinhas azuis e descreveu nascimentos presos
+nas paredes/cantos. São achados negativos de experiência/sintomas a investigar,
+não causas técnicas confirmadas. A ficha não distingue tempo real de simulação,
+menus de congelamentos ou coletáveis de projéteis. A sugestão de coletar tudo antes
+de mudar de fase foi registrada sem alterar as regras de coleta/progressão.
+
+Não relatou aprisionamento do próprio jogador nem dificuldade de leitura; não notou
+decoração. A função do XP como progressão não foi explicada e bloqueio/decoração
+não foram identificados integralmente: SC-007 não recebe aprovação global.
+Cinco ocorrências `T051-P02-01` a `05` documentam duração percebida, baixa ameaça,
+interrupções, objetos azuis e spawn nos cantos. Nenhuma correção/reprodução executável
+foi feita nesta recepção; faltam contexto e retestes. Perguntas de aparelho/entrada,
+relógio final e significado das interrupções foram enviadas ao organizador.
+
 ## Matriz dos critérios 1–15
 
 Síntese rastreável do material externo, com revisões aprovadas; não são resultados.
 Em cada linha registrar participante, sessão/tentativa, instante, falas, evidência,
-defeito e reteste. Resultados específicos abaixo; os demais participantes ainda não
-foram avaliados. A ficha parcial de P01 não aprova integralmente um critério composto.
+defeito e reteste. Resultados de P02 por critério na [ficha consolidada](playtest-p02.md).
+P03–P05 ainda não avaliados. Fichas parciais não aprovam integralmente critérios compostos.
 
 | Critério | Verificação de gameplay | Referência | Limite de aceite |
 |---|---|---|---|
-| 1 | Reconhecer avatar, inimigos, recompensas, bloqueios/decoração; água sem ocultar perigo | FR-001/002; SC-007 | P01 identificou itens citados; água/especiais não avaliados; P02–P05 pendentes |
+| 1 | Reconhecer avatar, inimigos, recompensas, bloqueios/decoração; água sem ocultar perigo | FR-001/002; SC-007 | P01 identificou itens citados; P02 parcial, com bloqueios/decoração/XP por esclarecer; água e demais participantes pendentes |
 | 2 | XP/nível no centro inferior, inclusive após escolha/subida | FR-003; SC-005 | Confirmar evento real, não só presença da barra |
 | 3 | Vida/Fôlego, prontidão/aprimoramento e desaparecimento das dicas | FR-004/005; SC-006 | Registrar estados efetivamente vistos e tempo de simulação |
 | 4 | Distinguir cada arma pela forma/animação/trajetória e alcance | FR-006; SC-007 | Seis armas e três evoluções cobertas na rodada |
@@ -212,19 +244,22 @@ Bolhas deve incluir o relato e a condição comparada, não apenas os valores t�
 
 | SC | Estado da nova rodada | Evidência necessária |
 |---|---|---|
-| 001 | Não coletado | Locais/pressão/retomada, sem extrapolar matriz incompleta |
-| 002 | Não coletado | Plataformas/modelos/contextos operados e limitações |
+| 001 | P02 relatou não ficar preso; locais/pressão desconhecidos | Não extrapolar matriz; inimigos presos são ocorrência distinta |
+| 002 | Relatos gerais favoráveis Windows/Xbox e Android, sem cobertura completa | Modelos/contextos/trocas efetivas e limitações |
 | 003 | Parcial perceptivo: crescimento Bolhas relatado | Aura/Sabão/bumerangue e correspondência real/visual completos pendentes |
-| 004 | Função da cura reconhecida; comportamento não avaliado | Cura/vida/consumo único; probabilidade apoiada pelos testes |
-| 005 | Função do XP reconhecida e progressão vista pontualmente | Captura/obstáculos/concessões/transições completos pendentes |
-| 006 | Relato favorável de P01 e inspeção pontual; sem matriz | Resoluções/recortes/telas/estados, cobertura efetiva |
-| 007 | Parcial: P01 reconheceu itens apresentados e percebeu crescimento de Bolhas | Faltam P02–P05, demais armas/evoluções e contexto das comparações |
+| 004 | Cura reconhecida por P01/P02; comportamento não verificado | Cura/vida/consumo único; baixa ameaça de P02 não comprova a causa |
+| 005 | P01 reconheceu função; P02 percebeu atração próxima, com relato de bloqueio por objetos azuis | Identificar objeto e verificar captura/obstáculos/concessões/transições |
+| 006 | Relatos favoráveis de P01/P02; sem matriz | Resoluções/recortes/telas/estados, cobertura efetiva |
+| 007 | Parcial: P01 identificou itens apresentados e percebeu crescimento; P02 tem identificação incompleta e Sabão não avaliado | Faltam P03–P05, cobertura de armas/evoluções, esclarecimentos e retestes |
 | 008 | Parcial técnico, fora da amostra de experiência | T049 Windows/S23; intermediário/entrada pendentes |
 | 009 | Parcial: critérios 1–15 registrados com resultados/limitações | Rodada e cobertura incompletas; nenhuma aprovação global |
 
-Recrutados para esta retomada: 1; sessões novas encerradas: 1; participantes com
-identificação registrada: 1; rodadas com cobertura completa: 0. Mínimo adicional de
-participantes: 4. Encerrar sessão não equivale a concluir cobertura da rodada.
+Participantes com ficha recebida: 2; P01 com abertura/encerramento observados
+pontualmente e P02 com sessão/término por autorrelato. Número exato de tentativas de
+P02 não discriminado. Identificação completa dos grupos apresentados documentada
+em P01; parcial em P02. Rodadas com cobertura completa: 0; faltam ao menos três
+participantes distintos, além da cobertura/reprodução/retestes. Receber uma ficha
+ou encerrar uma sessão não equivale a aprovar a rodada.
 Nenhum SC foi aprovado pela criação deste protocolo. Defeitos e retestes serão
 registrados abaixo, sem converter ausência de ocorrência em sucesso.
 
@@ -242,6 +277,9 @@ contínua. Nenhum participante novo foi avaliado por preparar esses pacotes.
 
 Nenhum defeito novo relatado na sessão P01; nenhuma reprodução/correção/reteste novo
 necessário a partir desse relato. Ausência de relato não demonstra cobertura completa.
+Na ficha P02, cinco ocorrências passaram a exigir esclarecimento/reprodução; não
+foram apagadas pelos elogios visuais ou pelas aprovações anteriores. Não mudar
+balanceamento/coleta nem afirmar falha de cronograma antes de identificar a condição.
 Aprovações históricas T007/T014/T023/T032/T040/
 T047/T050 são contexto e não respostas dos cinco participantes. A T051 permanece
 aberta até executar e consolidar a rodada exigida.
