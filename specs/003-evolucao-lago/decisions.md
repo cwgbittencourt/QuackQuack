@@ -1,0 +1,67 @@
+# Decisões — Evolução do Lago
+
+21/12/2026. Fonte externa `C:/Users/lucas/Desktop/Melhorias2.md`; não copiar para
+repositório, anexar ao commit ou editar. Base Git `b393906`, runtime `1fba7a4`.
+SHA-256 da fonte:
+`97279959cab365b88c2cc2fc279955c47e1316068700ac81bc8fdf8412797980`.
+
+## Aprovações explícitas do usuário
+
+**D1 — principal manual e sequência:** proposta aprovada de Quack frontal manual,
+três usos por sequência, bloqueio após terceiro uso **ou** esgotamento até recuperar
+75% de Fôlego; ao desbloquear, reiniciar contagem. Mantém botão/tecla comum de Quack.
+Não existe Quack circular paralelo nem disparo automático do principal/evolução.
+
+**D2 — duração e mundo:** proposta aprovada de geração contínua do Lago durante
+partida finita, minibosses aos 5/10 min e chefe aos 15 min de simulação, vitória
+depois de derrotar o chefe. Não cria modo infinito ou novo bioma.
+
+**D3 — save exato:** escolha explícita de retomar **exatamente o estado salvo,
+inclusive durante as batalhas**. Snapshot inclui o estado transitório necessário
+para continuar ataques, cooldowns, recompensas, RNGs, regiões e duelos/chefe.
+Checkpoint seguro, limpeza de inimigos/tiros ou reinício do encontro não atendem.
+
+Essas decisões substituem o bloqueio anterior de planejamento. Não correspondem
+a aceite de implementação ou a aprovação de valores de balanceamento/artes.
+
+## Decisões de design adotadas para tornar o plano executável
+
+Valores abaixo são políticas de design documentadas, não respostas adicionais
+atribuídas ao usuário. Caso a revisão de produto queira alterá-las, atualizar
+spec/contratos antes da task afetada.
+
+| ID | Decisão e motivação |
+|---|---|
+| D4 | Quatro slots de arma (principal reservado + três), seis de passiva preservados; evoluções substituem origem. Não reduzir passivas pela constante compartilhada atual |
+| D5 | Só dona viva/habilitada da teia recebe 2× velocidade efetiva; combinação de teias usa condição booleana, não multiplica bônus. Debuff existente do Pato preservado |
+| D6 | Uma arena especial ativa por vez; pedidos 300/600/900 são registrados uma vez e aguardam fila ordenada limitada se há duelo. Relógio não reinicia/para por duelo; atraso efetivo registrado, sem fingir spawn pontual quando ocupado |
+| D7 | Comuns já dentro do duelo são deslocados a pontos externos válidos ou ficam suspensos com identidade intacta até vaga; nunca contam como mortos. Horda externa respeita limite global, não acumula pedidos ilimitados |
+| D8 | Automático desligado por padrão; escolhe entre ofertas válidas com fluxo RNG dedicado persistido e ordem estável, sem consumir rerrolagem/banimento. Mantém seis passivas e evolução elegível. Se nenhuma melhoria existe, usa PULAR válido sem recompensa inventada |
+| D9 | Salvar usa tick estável após todos os produtores/claims; engrenagem congela simulação. Restaura pausado, exigindo Continuar. Save preserva também oferta manual/pilha de contexto se existente; perfis/volumes atuais não são revertidos ao carregar sessão |
+| D10 | Um slot local de sessão com backup recuperável, separado de progressão/perfis/opções. Nova partida com sessão salva exige confirmação de substituição. Abandono confirma perda, invalida a sessão salva correspondente e concede resultado parcial uma vez conforme regra vigente |
+| D11 | Save não é consumido no load; reabrir retoma o mesmo instantâneo. Deduplicação de concessões permanentes usa identidade da sessão/transação de resultado, inclusive entre arquivos. Não prometer migração de sessão entre builds incompatíveis |
+| D12 | Regiões geram terreno por seed/versão/coordenada; manter estado lógico e deltas mesmo sem view. Região descarregada não é despawn com recompensa nem remoção de tiros para baratear save. Simulação relevante de combate é preservada por estado lógico |
+| D13 | Volumes master/música/efeitos em preferências separadas; uma trilha de contexto ativa. Pausa efetiva suspende música; SFX de interface podem continuar. Posição musical do save e preferência atual de volume são domínios diferentes |
+
+## Gates de autoria/validação por lote
+
+- Custo/cooldown/regen e recuperação devem ser autorados e comparados com os
+  efeitos existentes. Perfil não pode permitir burlar limite por recuperação no
+  mesmo tick; testar capacidade modificada e o caso de chegar ao terceiro uso com
+  reserva alta. Nenhum novo custo foi aprovado por estes documentos.
+- Cura comum precisa ficar menos abundante em playtest, com percentual definido
+  na task de balanceamento. Baseline atual 10%/cura15%; miniboss50% e chefe sem
+  XP/cura preservados até pedido contrário. Não adotar 5% ou novo dobro do Sabão
+  de sugestões anteriores como se estivessem aprovados.
+- Três habilidades por cada miniboss e parâmetros de dano/intervalo são entregas
+  de design autorado: proposta, protótipo, teste de reação, aprovação e só então
+  VFX finais. Exemplos de padrões em research.md não são conteúdo aprovado.
+- Antes da UI de penas, solicitar a imagem mencionada pelo usuário. Para logos,
+  confirmar grafia do título (README atual: Quack-quack Survive) e aprovar amostras.
+  Para áudio, definir referências, origem/licença e faixas efetivas por contexto.
+- Confirmar fronteiras/capacidades físicas do streaming via teste e profiling;
+  se não atender metas GameObjects/pools, registrar evidência antes de considerar
+  novas tecnologias. Nenhuma licença/pacote/upgrade de engine presumido.
+
+Nenhum gate acima foi encerrado por autoria deste plano. São dependências locais
+antes de integrar valores/assets, não clarificações arquiteturais omitidas.
