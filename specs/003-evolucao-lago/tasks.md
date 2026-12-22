@@ -1,7 +1,7 @@
 # Tasks: Evolução do Lago
 
 **Input**: [spec](spec.md), [plan](plan.md), [decisões](decisions.md), [pesquisa](research.md), [modelo](data-model.md), [contratos C1–C9](contracts/gameplay-contracts.md), [quickstart](quickstart.md).
-**Status**: tarefas geradas, todas pendentes; nenhuma implementação executada.
+**Status**: T001 concluída (baseline registrada com limitações de desempenho); T002–T107 pendentes. Produto ainda sem implementação da003.
 **Base**: `42117fb`; IDs locais da feature **003**. Não substituir tasks da 001/002.
 **Tests**: obrigatórios pela spec/constituição; regras, integração, player, save em novo processo, entrada física, gameplay e desempenho são evidências distintas.
 **Execution**: uma task por solicitação ou intervalo explícito; validar, registrar limitações, atualizar somente checkbox executado e fazer commit lógico. Não executar esta lista inteira automaticamente.
@@ -19,7 +19,7 @@
 
 **Objetivo:** baseline identificada e inventário de efeitos/estados antes de modificar o produto.
 
-- [ ] T001 Registrar baseline003 em `specs/003-evolucao-lago/baseline.md`, com revisão/conteúdo/seed, suítes e produto normal Windows/Android quando disponível, desempenho comparável 200/400/900s, disponibilidade de aparelhos e limites; usar cópia nova e não transferir aceites históricos.
+- [x] T001 Registrar baseline003 em `specs/003-evolucao-lago/baseline.md`, com revisão/conteúdo/seed, suítes e produto normal Windows/Android quando disponível, desempenho comparável 200/400/900s, disponibilidade de aparelhos e limites; usar cópia nova e não transferir aceites históricos.
 - [ ] T002 Inventariar efeitos do Quack/passivas/relíquias/evolução e todos os produtores de estado em `specs/003-evolucao-lago/state-inventory.md`: propriedade/clock/RNG/IDs, campos para snapshot e ordem Update/FixedUpdate; reproduzir composição inicial e coletar caso de contato da Formiga sem presumir defeito por inspeção.
 - [ ] T003 Especificar limites técnicos verificáveis e cenários de referência em `specs/003-evolucao-lago/validation-matrix.md`: budgets de streaming/atores/ledger/filas/save, tolerâncias físicas, fixture de continuação de comandos e campos de comparação exata; valores de orçamento sustentados pela T001, não suprimir recompensas para cumprir meta.
 
@@ -265,6 +265,9 @@ no Unity. Sem nova engine/pacote, DOTS/ECS/Jobs/Burst, bioma, personagem ou mone
 | FR-019 | T092–099,T102–104 | SC-009/010; C9 |
 | FR-020 | T001,T003,aceites por história,T102–107 | SC-001–011; C9 |
 
-Nenhuma tarefa marcada como concluída por sua geração. Próximo incremento sugerido:
-`/speckit-implement 003 T001`. Pendências de hardware/participantes/retorno Android
+T001 concluída em 22/12/2026: suítes novas 725/725 EditMode e 649/649 PlayMode,
+67 assets validados, produtos normais Windows/S23 confirmados e oito capturas
+consolidadas em [baseline](baseline.md). Benchmark de 400 abaixo da meta nas duas
+plataformas; registro de referência não equivale a aprovação de desempenho.
+Próximo incremento sugerido: `/speckit-implement 003 T002`. Pendências de hardware/participantes/retorno Android
 das features anteriores permanecem em suas próprias tasks.
