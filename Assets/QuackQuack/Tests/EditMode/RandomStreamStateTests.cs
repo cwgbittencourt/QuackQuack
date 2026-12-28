@@ -4,6 +4,9 @@ using System.Runtime.ExceptionServices;
 using System.Text;
 using NUnit.Framework;
 using QuackQuack.Core.Run;
+using QuackQuack.Core.Shared;
+using QuackQuack.Core.Progression;
+using QuackQuack.Systems.Upgrades;
 
 namespace QuackQuack.Tests.EditMode
 {
@@ -307,6 +310,124 @@ namespace QuackQuack.Tests.EditMode
                 Assert.That(value, Is.LessThan(1d));
             }
         }
+
+        [TestCase("terrain", 1062175453u, 765259703u, 3173033922u, 2463028974u)]
+        [TestCase("spawn", 881218690u, 1020992169u, 2924263598u, 309716034u)]
+        [TestCase("drops", 3122412836u, 2326584568u, 927553601u, 2490350145u)]
+        [TestCase("offers", 1990832700u, 1563188011u, 526602735u, 3733971776u)]
+        [TestCase("auto-choice", 2431234217u, 2036644151u, 638053590u, 2822070808u)]
+        public void VersionOneMatchesFixedReferenceVectors(string stream, uint a, uint b, uint c, uint d)
+        {
+            var generator = new RandomStream(42, stream);
+            foreach (uint expected in new[] { a, b, c, d }) Assert.That(generator.NextUInt32(), Is.EqualTo(expected));
+            var state = generator.ExportState();
+            Assert.That(state.AlgorithmId, Is.EqualTo("qq-xorshift32"));
+            Assert.That(state.AlgorithmVersion, Is.EqualTo(1));
+            Assert.That(state.StateBytes, Is.EqualTo(new[] { (byte)d, (byte)(d >> 8), (byte)(d >> 16), (byte)(d >> 24) }));
+        }
+
+        [TestCase("terrain", 0x54455252)] [TestCase("spawn", 0x53504157)]
+        [TestCase("drops", 0x44524F50)] [TestCase("offers", 0x4F464652)] [TestCase("auto-choice", 0x4155544F)]
+        public void ZeroDerivedStateUsesTheVersionedNonzeroFallback(string stream, int seed)
+        {
+            var generator = new RandomStream(seed, stream);
+            Assert.That(generator.ExportState().StateBytes, Is.EqualTo(new byte[] { 0xb9, 0x79, 0x37, 0x9e }));
+            Assert.That(generator.DrawCount, Is.Zero);
+        }
+
+        [Test]
+        public void VersionOneRejectsTheForbiddenAllZeroState()
+        {
+            var zero = new RandomStreamState("qq-xorshift32", 1, "spawn", 10, new byte[4]);
+            Assert.That(() => RandomStream.FromState(zero), Throws.InstanceOf<ArgumentException>());
+        }
+
+        [TestCase("raw")] [TestCase("double")] [TestCase("int")]
+        public void DrawCountExhaustionCannotWrapOrAdvanceThePayload(string operation)
+        {
+            var saved = new RandomStream(42, "drops").ExportState();
+            var generator = RandomStream.FromState(new RandomStreamState(saved.AlgorithmId, 1, saved.StreamId,
+                long.MaxValue, saved.StateBytes));
+            Assert.Throws<OverflowException>(() =>
+            {
+                if (operation == "raw") generator.NextUInt32();
+                else if (operation == "double") generator.NextDouble();
+                else generator.NextInt(17);
+            });
+            Assert.That(generator.DrawCount, Is.EqualTo(long.MaxValue));
+            Assert.That(generator.ExportState().StateBytes, Is.EqualTo(saved.StateBytes));
+        }
+
+        [Test]
+        public void StreamSetRestoresAllFiveConsumedStatesWithoutDependingOnArrayOrder()
+        {
+            var original = new SimulationRandomStreams(42);
+            var sources = Members(original);
+            for (int i = 0; i < sources.Length; i++) for (int n = 0; n <= i; n++) sources[i].NextUInt32();
+            var saved = original.ExportStates(); Array.Reverse(saved);
+            var restored = SimulationRandomStreams.FromStates(saved); var copies = Members(restored);
+            for (int i = 0; i < sources.Length; i++)
+            {
+                Assert.That(copies[i].DrawCount, Is.EqualTo(i + 1L));
+                for (int n = 0; n < ContinuationLength; n++) Assert.That(copies[i].NextUInt32(), Is.EqualTo(sources[i].NextUInt32()));
+            }
+            saved[0] = null;
+            Assert.That(restored.ExportStates().Length, Is.EqualTo(5));
+        }
+
+        [TestCase(0)] [TestCase(4)] [TestCase(6)]
+        public void StreamSetRejectsIncompleteOrExtraStateCollections(int count)
+        {
+            Assert.That(() => SimulationRandomStreams.FromStates(new RandomStreamState[count]), Throws.InstanceOf<ArgumentException>());
+        }
+
+        [Test]
+        public void StreamSetRejectsNullDuplicateAndUnknownMembersWithoutChangingItsSource()
+        {
+            var original = new SimulationRandomStreams(42); var saved = original.ExportStates();
+            Assert.That(() => SimulationRandomStreams.FromStates(null), Throws.InstanceOf<ArgumentException>());
+            var invalid = (RandomStreamState[])saved.Clone(); invalid[0] = null;
+            Assert.That(() => SimulationRandomStreams.FromStates(invalid), Throws.InstanceOf<ArgumentException>());
+            invalid = (RandomStreamState[])saved.Clone(); invalid[0] = saved[1];
+            Assert.That(() => SimulationRandomStreams.FromStates(invalid), Throws.InstanceOf<ArgumentException>());
+            invalid = (RandomStreamState[])saved.Clone();
+            invalid[0] = new RandomStreamState(saved[0].AlgorithmId, 1, "unknown", 0, saved[0].StateBytes);
+            Assert.That(() => SimulationRandomStreams.FromStates(invalid), Throws.InstanceOf<ArgumentException>());
+            foreach (var source in Members(original)) Assert.That(source.DrawCount, Is.Zero);
+        }
+
+        [Test]
+        public void UpgradeProducerContinuesItsShuffleFromAnImportedOfferStream()
+        {
+            var random = new RandomStream(42, "offers");
+            string[] candidates = { "a", "b", "c", "d", "e", "f", "g" };
+            using (var original = new UpgradeSystem(random, new BuildState()))
+            {
+                var first = original.GenerateOffer("prefix", candidates);
+                Assert.That(original.TrySkip(first.OfferId), Is.True);
+                var saved = original.ExportRandomState();
+                Assert.That(saved.DrawCount, Is.GreaterThan(0));
+                Assert.That(saved.DrawCount, Is.EqualTo(random.DrawCount));
+                using (var restored = new UpgradeSystem(RandomStream.FromState(saved), new BuildState()))
+                {
+                    Assert.That(restored.ExportRandomState().DrawCount, Is.EqualTo(saved.DrawCount));
+                    Assert.That(restored.GenerateOffer("next", candidates).Choices,
+                        Is.EqualTo(original.GenerateOffer("next", candidates).Choices));
+                    Assert.That(restored.ExportRandomState().StateBytes, Is.EqualTo(original.ExportRandomState().StateBytes));
+                }
+            }
+        }
+
+        [TestCase("terrain")] [TestCase("spawn")] [TestCase("drops")] [TestCase("auto-choice")]
+        public void UpgradeProducerRejectsAStreamFromAnotherDomain(string stream)
+        {
+            var random = new RandomStream(42, stream);
+            Assert.That(() => new UpgradeSystem(random, new BuildState()), Throws.InstanceOf<ArgumentException>());
+            Assert.That(random.DrawCount, Is.Zero);
+        }
+
+        private static RandomStream[] Members(SimulationRandomStreams streams) =>
+            new[] { streams.Terrain, streams.Spawn, streams.Drops, streams.Offers, streams.AutoChoice };
 
         private static void EqualState(Snapshot expected, Snapshot actual)
         {

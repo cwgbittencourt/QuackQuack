@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using QuackQuack.Content.Enemies;
 using QuackQuack.Core.Combat;
 using QuackQuack.Core.Run;
+using QuackQuack.Core.Shared;
 using QuackQuack.Gameplay.Enemies;
 using QuackQuack.Systems.Combat;
 using QuackQuack.Systems.Pooling;
@@ -30,7 +31,8 @@ namespace QuackQuack.Systems.Spawning
         private readonly float exclusionPadding;
         private int pendingCount;
         private long lastRequest, lastTick = -1;
-        private uint random;
+        private readonly RandomStream random;
+        public RandomStreamState ExportRandomState() => random.ExportState();
         private bool disposed, processing;
         public int Capacity => active.Length;
         private int activeLimit;
@@ -44,7 +46,15 @@ namespace QuackQuack.Systems.Spawning
         public SpawnDirector(RunState run, PoolService pools, GameplayEventBus events, Transform target,
             IEnumerable<EnemyDefinition> definitions, int activeLimit, int queueCapacity, int spawnBudget,
             int attemptsPerSpawn, float exclusionPadding, int seed, Action<EnemyReward> reward)
+            : this(run, pools, events, target, definitions, activeLimit, queueCapacity, spawnBudget,
+                attemptsPerSpawn, exclusionPadding, new RandomStream(seed, "spawn"), reward) { }
+
+        public SpawnDirector(RunState run, PoolService pools, GameplayEventBus events, Transform target,
+            IEnumerable<EnemyDefinition> definitions, int activeLimit, int queueCapacity, int spawnBudget,
+            int attemptsPerSpawn, float exclusionPadding, RandomStream random, Action<EnemyReward> reward)
         {
+            if (random == null || random.StreamId != "spawn") throw new ArgumentException("A spawn random stream is required.", nameof(random));
+            this.random = random;
             this.run=run ?? throw new ArgumentNullException(nameof(run)); this.pools=pools ?? throw new ArgumentNullException(nameof(pools));
             this.events=events ?? throw new ArgumentNullException(nameof(events)); this.target=target != null ? target : throw new ArgumentNullException(nameof(target));
             this.reward=reward ?? throw new ArgumentNullException(nameof(reward));
@@ -65,7 +75,7 @@ namespace QuackQuack.Systems.Spawning
             }
             if(this.definitions.Count==0) throw new ArgumentException("Enemy catalog is empty.");
             pending=new Pending[queueCapacity]; active=new Lease[activeLimit]; this.activeLimit=activeLimit; budget=spawnBudget; attempts=attemptsPerSpawn;
-            this.exclusionPadding=exclusionPadding; random=unchecked((uint)seed); if(random==0) random=0x9e3779b9;
+            this.exclusionPadding=exclusionPadding;
         }
 
         public bool TryEnqueue(SpawnRequest request)
@@ -146,7 +156,7 @@ namespace QuackQuack.Systems.Spawning
             }
             return false;
         }
-        private float Unit() { random^=random<<13; random^=random>>17; random^=random<<5; return (random>>8)*(1f/16777216f); }
+        private float Unit() => (random.NextUInt32() >> 8) * (1f / 16777216f);
         private void Clear()
         {
             for(int i=0;i<active.Length;i++) { var value=active[i]; if(Live(value)) value.Enemy.Despawn(value.Id); active[i]=default; }

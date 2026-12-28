@@ -230,6 +230,7 @@ namespace QuackQuack.Tests.PlayMode
             Assert.That(view.Displayed.Rerolls, Is.EqualTo(1));
             Assert.That(progression.Upgrades.TryConfirm(original, "ovos"), Is.False);
             yield return null;
+            string banished = view.Displayed.Cards[0].Id;
             Button("Banish 0").onClick.Invoke();
             Assert.That(view.Displayed.Banishes, Is.Zero);
             Assert.That(view.Displayed.Cards.Count, Is.EqualTo(2));
@@ -240,7 +241,9 @@ namespace QuackQuack.Tests.PlayMode
             Assert.That(progression.Upgrades.ConfirmedChoices, Is.Empty);
             progression.Bridge.enabled = false; progression.Bridge.enabled = true;
             yield return null;
-            progression.Upgrades.GenerateOffer("after-rebind", new[] { "bumerangue" }); view.Refresh();
+            Assert.That(progression.Upgrades.GenerateOffer("banished-after-rebind", new[] { banished }), Is.Null);
+            string eligible = new[] { "bumerangue", "pena-aerodinamica", "ovos" }.First(id => id != banished);
+            Assert.That(progression.Upgrades.GenerateOffer("after-rebind", new[] { eligible }), Is.Not.Null); view.Refresh();
             Button("Choose 0").onClick.Invoke();
             Assert.That(progression.Upgrades.ConfirmedChoices.Count, Is.EqualTo(1));
         }

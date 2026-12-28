@@ -32,7 +32,8 @@ namespace QuackQuack.Systems.Upgrades
         private readonly HashSet<string> evolutionResults = new HashSet<string>(StringComparer.Ordinal);
         private readonly List<string> catalogIds = new List<string>();
         private string[] candidates = Array.Empty<string>();
-        private uint random;
+        private readonly RandomStream random;
+        public RandomStreamState ExportRandomState() => random.ExportState();
         private long sequence;
         private bool catalogBound, disposed;
         private RunState run;
@@ -120,16 +121,21 @@ namespace QuackQuack.Systems.Upgrades
 
         // Prefiltered-ID boundary, also usable before authored catalogs exist.
         public UpgradeSystem(int seed) : this(seed, new BuildState()) { }
-        public UpgradeSystem(int seed, BuildState build)
+        public UpgradeSystem(int seed, BuildState build) : this(new RandomStream(seed, "offers"), build) { }
+        public UpgradeSystem(RandomStream random, BuildState build)
         {
             this.build = build ?? throw new ArgumentNullException(nameof(build));
-            random = unchecked((uint)seed);
-            if (random == 0) random = 0x9E3779B9u;
+            if (random == null || random.StreamId != "offers") throw new ArgumentException("An offers random stream is required.", nameof(random));
+            this.random = random;
             ConfirmedChoices = confirmed.AsReadOnly();
         }
 
         public UpgradeSystem(int seed, BuildState build, IEnumerable<WeaponDefinition> weapons,
-            IEnumerable<PassiveDefinition> passives, IEnumerable<EvolutionDefinition> evolutions) : this(seed, build)
+            IEnumerable<PassiveDefinition> passives, IEnumerable<EvolutionDefinition> evolutions)
+            : this(new RandomStream(seed, "offers"), build, weapons, passives, evolutions) { }
+
+        public UpgradeSystem(RandomStream random, BuildState build, IEnumerable<WeaponDefinition> weapons,
+            IEnumerable<PassiveDefinition> passives, IEnumerable<EvolutionDefinition> evolutions) : this(random, build)
         {
             if (weapons == null || passives == null || evolutions == null) throw new ArgumentNullException("catalog");
             var weaponList = new List<WeaponDefinition>(weapons);
@@ -287,8 +293,7 @@ namespace QuackQuack.Systems.Upgrades
             foreach (string id in candidates) if (Eligible(id) && unique.Add(id)) eligible.Add(id);
             for (int i = eligible.Count - 1; i > 0; i--)
             {
-                random ^= random << 13; random ^= random >> 17; random ^= random << 5;
-                int other = (int)(random % (uint)(i + 1));
+                int other = random.NextInt(i + 1);
                 string value = eligible[i]; eligible[i] = eligible[other]; eligible[other] = value;
             }
             if (eligible.Count > 3) eligible.RemoveRange(3, eligible.Count - 3);

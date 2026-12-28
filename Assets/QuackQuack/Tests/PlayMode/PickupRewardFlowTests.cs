@@ -54,7 +54,7 @@ namespace QuackQuack.Tests.PlayMode
         private ExperiencePickup[] XpViews => root.GetComponentsInChildren<ExperiencePickup>();
         private HealingPickup[] HealViews => root.GetComponentsInChildren<HealingPickup>();
 
-        private void CreateRun(float maxHealth = 100, bool smallPools = false, bool multipleLevels = false)
+        private void CreateRun(float maxHealth = 100, bool smallPools = false, bool multipleLevels = false, RandomStream drops = null)
         {
             requestId = 100000; // Explicit test requests supersede automatic wave requests.
             directory = Path.Combine(Path.GetTempPath(), "QuackQuack-T031-" + Guid.NewGuid().ToString("N"));
@@ -84,7 +84,7 @@ namespace QuackQuack.Tests.PlayMode
             refuge.transform.position = new Vector2(4, 0); refuge.GetComponent<CircleCollider2D>().isTrigger = true;
             director = root.AddComponent<RunDirector>(); director.AutomaticTick = false;
             director.Initialize(run, pools, events, player, upgrades, weapons, catalog, relicCatalog.CreateLoadout(), settings,
-                new[] { refuge.GetComponent<FrogKingSafeArea>() }, new JsonSaveService(Path.Combine(directory, "save.json"), relicCatalog.Relics.Select(d => d.Id).ToArray()));
+                new[] { refuge.GetComponent<FrogKingSafeArea>() }, new JsonSaveService(Path.Combine(directory, "save.json"), relicCatalog.Relics.Select(d => d.Id).ToArray()), drops);
             director.Scheduler.enabled = false; weapons.enabled = false;
             // Only protocol replay uses this adapter; first emission always comes from a real spawned enemy death.
             replayNotification = (Action<EnemyReward>)Delegate.CreateDelegate(typeof(Action<EnemyReward>), director,
@@ -208,7 +208,7 @@ namespace QuackQuack.Tests.PlayMode
         [Test]
         public void CommonDropSequenceSurvivesReplayDespawnMiniDeathsAndOfferRandom()
         {
-            CreateRun(); var expectedRandom = new System.Random(run.Seed ^ 0x52dce729);
+            CreateRun(); var expectedRandom = new QuackQuack.Core.Shared.RandomStream(run.Seed, "drops");
             int expectedHeals = 0;
             for (int i = 0; i < 24; i++)
             {
@@ -227,7 +227,27 @@ namespace QuackQuack.Tests.PlayMode
             }
             Assert.That(Ledger.Entries.Count(e => e.Kind == RewardKind.HealCommon), Is.EqualTo(expectedHeals));
             Assert.That(Ledger.Entries.Count(e => e.Kind == RewardKind.HealMiniBoss), Is.EqualTo(6));
+            Assert.That(director.ExportDropRandomState().DrawCount, Is.EqualTo(24), "Only common defeats consume drop draws.");
+            Assert.That(director.ExportDropRandomState().StateBytes, Is.EqualTo(expectedRandom.ExportState().StateBytes));
             Assert.That(upgrades.Experience, Is.Zero); AssertConserved(); Record("seeded-drop-sequence");
+        }
+
+        [Test]
+        public void ActualDefeatsContinueAnImportedConsumedDropStreamWithoutInitializationDraws()
+        {
+            var prefix = new RandomStream(31, "drops");
+            for(int i=0;i<37;i++) prefix.NextDouble();
+            var saved=prefix.ExportState(); var expected=RandomStream.FromState(saved);
+            CreateRun(drops:RandomStream.FromState(saved));
+            Assert.That(director.ExportDropRandomState().DrawCount,Is.EqualTo(37));
+            for(int i=0;i<24;i++)
+            {
+                bool heal=expected.NextDouble()<0.1; var death=Kill();
+                Assert.That(Ledger.Entries.Any(e=>e.Id.LeaseId==death.LeaseId&&e.Kind==RewardKind.HealCommon),Is.EqualTo(heal));
+            }
+            Assert.That(director.ExportDropRandomState().DrawCount,Is.EqualTo(61));
+            Assert.That(director.ExportDropRandomState().StateBytes,Is.EqualTo(expected.ExportState().StateBytes));
+            AssertConserved();
         }
 
         [TestCase(false, 100f, 0.6f)] [TestCase(true, 100f, 0.6f)]

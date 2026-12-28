@@ -5,6 +5,7 @@ using NUnit.Framework;
 using QuackQuack.Content.Enemies;
 using QuackQuack.Core.Combat;
 using QuackQuack.Core.Run;
+using QuackQuack.Core.Shared;
 using QuackQuack.Gameplay.Enemies;
 using QuackQuack.Systems.Combat;
 using QuackQuack.Systems.Pooling;
@@ -176,6 +177,26 @@ namespace QuackQuack.Tests.PlayMode
             }
             director.Dispose();var repeat=Director();repeat.TryEnqueue(Request(1,3));repeat.Process(0,visible);
             for(int i=0;i<3;i++){repeat.TryGetActive(i,out var enemy,out _);Assert.That((Vector2)enemy.transform.position,Is.EqualTo(positions[i]));}
+        }
+
+        [Test]
+        public void ImportedSpawnStateContinuesActualProducerWithoutConstructorDraws()
+        {
+            var source = new RandomStream(54, "spawn");
+            var first = new SpawnDirector(run,pools,events,target.transform,definitions,3,4,8,16,1,source,rewards.Add);
+            directors.Add(first); first.TryEnqueue(Request(1)); Assert.That(first.Process(0,visible),Is.EqualTo(1));
+            var saved = first.ExportRandomState(); Assert.That(saved.DrawCount,Is.GreaterThan(0));
+            first.TryEnqueue(Request(2)); Assert.That(first.Process(1,visible),Is.EqualTo(1));
+            first.TryGetActive(1,out var expectedEnemy,out _); Vector2 expected = expectedEnemy.transform.position;
+            var expectedState = first.ExportRandomState(); first.Dispose();
+            var restoredSource = RandomStream.FromState(saved);
+            var restored = new SpawnDirector(run,pools,events,target.transform,definitions,3,4,8,16,1,restoredSource,rewards.Add);
+            directors.Add(restored); Assert.That(restored.ExportRandomState().DrawCount,Is.EqualTo(saved.DrawCount));
+            restored.TryEnqueue(Request(2)); Assert.That(restored.Process(1,visible),Is.EqualTo(1));
+            restored.TryGetActive(0,out var actual,out _);
+            Assert.That((Vector2)actual.transform.position,Is.EqualTo(expected));
+            Assert.That(restored.ExportRandomState().StateBytes,Is.EqualTo(expectedState.StateBytes));
+            Assert.That(restored.ExportRandomState().DrawCount,Is.EqualTo(expectedState.DrawCount));
         }
 
         [Test]

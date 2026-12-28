@@ -96,6 +96,29 @@ namespace QuackQuack.Tests.PlayMode
             }
         }
 
+        [UnityTest] public IEnumerator ProductionCompositionOwnsActualIndependentRandomSources()
+        {
+            RunDirector director = null;
+            for (int i=0;i<240;i++) { director=Object.FindAnyObjectByType<RunDirector>(); if(director!=null&&director.Ready)break; yield return null; }
+            Assert.That(director!=null&&director.Ready,Is.True); director.AutomaticTick=false;
+            var sources=GameBootstrap.Instance.RandomStreams;
+            sources.Spawn.NextUInt32(); sources.Offers.NextUInt32();
+            var spawn=director.Spawns.ExportRandomState();
+            Assert.That(spawn.StateBytes,Is.EqualTo(sources.Spawn.ExportState().StateBytes));
+            Assert.That(spawn.DrawCount,Is.EqualTo(sources.Spawn.DrawCount));
+            var upgrades=Object.FindAnyObjectByType<LakeBuildProgression>().Upgrades;
+            Assert.That(upgrades.ExportRandomState().StateBytes,Is.EqualTo(sources.Offers.ExportState().StateBytes));
+            long before=sources.Drops.DrawCount;
+            // A raw draw verifies identity of the source owned by the production ledger.
+            sources.Drops.NextDouble();
+            Assert.That(director.ExportDropRandomState().DrawCount,Is.EqualTo(before+1));
+            Assert.That(director.ExportDropRandomState().StateBytes,Is.EqualTo(sources.Drops.ExportState().StateBytes));
+            Assert.That(director.Spawns.ExportRandomState().StateBytes,Is.EqualTo(spawn.StateBytes));
+            Assert.That(sources.Terrain.DrawCount,Is.Zero); Assert.That(sources.AutoChoice.DrawCount,Is.Zero);
+            var restored=QuackQuack.Core.Shared.SimulationRandomStreams.FromStates(sources.ExportStates());
+            Assert.That(restored.Drops.ExportState().StateBytes,Is.EqualTo(director.ExportDropRandomState().StateBytes));
+        }
+
         private static void Capture(string filename)
         {
             var camera = Camera.main; var target = new RenderTexture(1280, 720, 24); var pixels = new Texture2D(1280, 720, TextureFormat.RGB24, false);

@@ -1,5 +1,6 @@
 using System;
 using QuackQuack.Core.Run;
+using QuackQuack.Core.Shared;
 using QuackQuack.Systems.Combat;
 using QuackQuack.Systems.Pooling;
 using UnityEngine;
@@ -17,7 +18,9 @@ namespace QuackQuack.Systems.Run
         public bool ExternalClock { get; set; }
         public static GameBootstrap Instance { get; private set; }
         public RunState Run { get; private set; }
-        public System.Random Random { get; private set; }
+        public SimulationRandomStreams RandomStreams { get; private set; }
+        // Legacy training composition consumes the same owned spawn stream.
+        public RandomStream Random => RandomStreams.Spawn;
         public GameplayEventBus Events { get; private set; }
         public PoolService Pools { get; private set; }
 
@@ -30,7 +33,7 @@ namespace QuackQuack.Systems.Run
             Events = new GameplayEventBus();
             Pools = new PoolService();
             Run = new RunState(seed);
-            Random = new System.Random(seed);
+            RandomStreams = new SimulationRandomStreams(seed);
             SceneManager.sceneLoaded += BindWater;
         }
 

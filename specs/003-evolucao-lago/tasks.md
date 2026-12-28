@@ -1,7 +1,7 @@
 # Tasks: Evolução do Lago
 
 **Input**: [spec](spec.md), [plan](plan.md), [decisões](decisions.md), [pesquisa](research.md), [modelo](data-model.md), [contratos C1–C9](contracts/gameplay-contracts.md), [quickstart](quickstart.md).
-**Status**: T001–T006 concluídas; T006 é etapa vermelha de RNG (789 testes anteriores passam, 65 contratos novos aguardam T007). T007–T107 pendentes; implementação dos fluxos e integração de atores/snapshot ainda nas tasks próprias.
+**Status**: T001–T007 concluídas; RNG exportável integrado aos produtores atuais (878/878 EditMode, 652/652 PlayMode e build/teste Windows). T008–T107 pendentes; schema, barreira e restauração completa de atores/sessão continuam nas tasks próprias.
 **Base**: `42117fb`; IDs locais da feature **003**. Não substituir tasks da 001/002.
 **Tests**: obrigatórios pela spec/constituição; regras, integração, player, save em novo processo, entrada física, gameplay e desempenho são evidências distintas.
 **Execution**: uma task por solicitação ou intervalo explícito; validar, registrar limitações, atualizar somente checkbox executado e fazer commit lógico. Não executar esta lista inteira automaticamente.
@@ -32,7 +32,7 @@
 - [x] T004 [P] Criar `Assets/QuackQuack/Tests/EditMode/SimulationIdentityTests.cs` cobrindo SessionId, EntityId crescente, NextEntityId, relações e ordinais; rejeitar duplicação/restauração de IDs e distinguir identidade durável de lease/instanceId.
 - [x] T005 Implementar identidades lógicas e registry em `Assets/QuackQuack/Core/Run/SimulationIdentity.cs`, com restrição "EntityId crescente não reutilizado na sessão"; preservar proteções de lease dos pools e comprovar T004.
 - [x] T006 [P] Criar `Assets/QuackQuack/Tests/EditMode/RandomStreamStateTests.cs` para exportação/importação e próximo sorteio de cada fluxo, versões inválidas e independência de terreno/spawn/drops/ofertas/autoescolha.
-- [ ] T007 Implementar gerador/adapter de estado exportável em `Assets/QuackQuack/Core/Shared/RandomStreamState.cs`, registrando algoritmo/versão/estado completo, e integrar nos produtores inventariados; "Seed sozinha não é estado de uma sequência já consumida", sem reflexão de System.Random ou novos sorteios no restore.
+- [x] T007 Implementar gerador/adapter de estado exportável em `Assets/QuackQuack/Core/Shared/RandomStreamState.cs`, registrando algoritmo/versão/estado completo, e integrar nos produtores inventariados; "Seed sozinha não é estado de uma sequência já consumida", sem reflexão de System.Random ou novos sorteios no restore.
 - [ ] T008 [P] Criar `Assets/QuackQuack/Tests/EditMode/RunSessionSchemaTests.cs` para campos/IDs/vínculos, finitude, quantidades/tamanho e incompatibilidade SchemaVersion/ContentRevision/GeneratorVersion; validar defaults sem iniciar entidades.
 - [ ] T009 Definir DTOs puros do envelope/snapshot em `Assets/QuackQuack/Core/Run/RunSessionSnapshot.cs`, incluindo todos os estados do modelo, clocks/acumuladores e agenda, com schema e limites da T003; preservar "nenhum botão segurado ou submit pendente é reativado".
 - [ ] T010 Criar `Assets/QuackQuack/Tests/PlayMode/StableCaptureBoundaryTests.cs` para corrida Update/FixedUpdate, fila de comandos, RNG/eventos/claims e pausa durante tick; capturar sem avançar simulação nem resolver oferta e sem mistura de frames.
@@ -292,5 +292,10 @@ T006 concluída em 28/12/2026: [contrato e execução](test-report-t006.md), 65
 casos de estado/continuação/isolamento dos cinco fluxos, meta gerado pelo Unity
 e suíte EditMode nova com 789 anteriores aprovados e 65 T007_PENDING, zero
 ignorados/inconclusivos. Etapa vermelha prevista; produção não foi alterada.
-Próximo incremento sugerido: `/speckit-implement 003 T007`. Pendências de hardware/participantes/retorno Android
+T007 concluída em 28/12/2026: [implementação e validação](test-report-t007.md),
+estado completo versionado dos cinco fluxos, import sem sorteios e integração
+com spawn/drops/ofertas atuais; 878/878 EditMode (89 de RNG), 652/652 PlayMode,
+build Windows IL2CPP e smoke jogável confirmado pelo usuário. Etapa vermelha
+T006 encerrada; restauração completa da sessão continua nas tasks seguintes.
+Próximo incremento sugerido: `/speckit-implement 003 T008`. Pendências de hardware/participantes/retorno Android
 das features anteriores permanecem em suas próprias tasks.

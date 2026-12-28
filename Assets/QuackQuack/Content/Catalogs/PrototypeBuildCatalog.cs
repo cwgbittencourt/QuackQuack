@@ -4,6 +4,7 @@ using QuackQuack.Content.Shared;
 using QuackQuack.Content.Passives;
 using QuackQuack.Content.Weapons;
 using QuackQuack.Core.Progression;
+using QuackQuack.Core.Shared;
 using QuackQuack.Systems.Upgrades;
 using UnityEngine;
 
@@ -67,6 +68,12 @@ namespace QuackQuack.Content.Catalogs
         {
             if (!IsValid(out var reason)) throw new InvalidOperationException(reason);
             return new UpgradeSystem(seed, build, GetAllWeapons(), passives, evolutions);
+        }
+
+        public UpgradeSystem CreateUpgradeSystem(RandomStream random, BuildState build)
+        {
+            if (!IsValid(out var reason)) throw new InvalidOperationException(reason);
+            return new UpgradeSystem(random, build, GetAllWeapons(), passives, evolutions);
         }
     }
 }

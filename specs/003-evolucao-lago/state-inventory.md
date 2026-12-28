@@ -437,3 +437,32 @@ dicionário e referências de processo. Não há clock/RNG/eventos nesse produto
 seu ownership é a thread da simulação. A captura estável continua sendo gate
 T010–T012. O índice/hash de 120 arquivos da seção 8 permanece a fotografia T002,
 anterior a este acréscimo, e não foi reclassificado como evidência da T005.
+
+## 10. Acréscimo T007 — propriedade e estado dos fluxos
+
+A [T007](test-report-t007.md) substitui as fontes da sessão registradas na
+seção 3 por [RandomStream](../../Assets/QuackQuack/Core/Shared/RandomStreamState.cs),
+algoritmo `qq-xorshift32`, versão 1. A tabela anterior permanece fotografia T002;
+não representa mais a composição RNG atual.
+
+**S:** para cada um de terrain/spawn/drops/offers/auto-choice, AlgorithmId,
+AlgorithmVersion, StreamId, DrawCount e quatro bytes little endian do estado
+UInt32 não zero. Seed não substitui estes campos após consumo. **R:** instâncias
+e bindings de delegate recompostos a partir dos cinco estados validados, sem
+sortear no import/construtor dos produtores. **N:** referências/delegates de
+processo, buffers temporários de exportação e estado privado de outros runtimes.
+
+GameBootstrap.RandomStreams é o owner da composição normal. SpawnDirector usa
+Spawn; LakeBuildProgression/UpgradeSystem usa Offers; RunDirector mantém Drops
+e entrega seu NextDouble ao RewardLedger. MvpArena usa Spawn pelo alias legado
+GameBootstrap.Random. Construtores isolados por seed criam suas próprias
+instâncias; overloads aceitam instâncias importadas com domínio validado. Os
+estados exportados pelos produtores são os efetivamente consumidos. Terrain e
+AutoChoice existem sem consumo/novas mecânicas nesta entrega. Sequências antigas
+da mesma seed mudam pela versão explícita, sem mudar regras de recompensa.
+
+PerformanceBenchmark mantém sua fonte diagnóstica para preservar a referência;
+ela não pertence à sessão jogável. Não há relógio ou evento no gerador. A thread
+da simulação continua sendo o owner; capturar o conjunto junto com atores,
+filas e ofertas ainda requer a fronteira estável T010–T012. O manifesto/hash
+T002 não foi atualizado para disfarçar esta alteração como baseline intacta.

@@ -1,6 +1,7 @@
 using System.Collections;
 using NUnit.Framework;
 using QuackQuack.Core.Run;
+using QuackQuack.Core.Shared;
 using QuackQuack.Systems.Run;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -37,7 +38,8 @@ namespace QuackQuack.Tests.PlayMode
             var bootstrap = GameBootstrap.Instance;
             Assert.That(bootstrap, Is.Not.Null);
             Assert.That(bootstrap.Run.Phase, Is.EqualTo(RunPhase.Playing));
-            Assert.That(bootstrap.Random.Next(), Is.EqualTo(new System.Random(bootstrap.Run.Seed).Next()));
+            Assert.That(bootstrap.Random, Is.SameAs(bootstrap.RandomStreams.Spawn));
+            Assert.That(bootstrap.Random.NextUInt32(), Is.EqualTo(new RandomStream(bootstrap.Run.Seed, "spawn").NextUInt32()));
             Assert.That(bootstrap.Pools, Is.Not.Null);
             Object.Destroy(bootstrap.gameObject);
             yield return null;

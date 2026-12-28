@@ -4,6 +4,7 @@ using QuackQuack.Content.Enemies;
 using QuackQuack.Content.Encounters;
 using QuackQuack.Core.Combat;
 using QuackQuack.Core.Run;
+using QuackQuack.Core.Shared;
 using QuackQuack.Gameplay.Enemies;
 using QuackQuack.Systems.Combat;
 using QuackQuack.Systems.Pooling;
@@ -93,6 +94,8 @@ namespace QuackQuack.Content.Catalogs
         {RequireValid();foreach(var enemy in GetAllEnemies())PooledEnemy.RegisterPool(pools,enemy,parent);}
         public SpawnDirector CreateDirector(RunState run,PoolService pools,GameplayEventBus events,Transform target,int seed,Action<EnemyReward> reward)
         {RequireValid();return new SpawnDirector(run,pools,events,target,GetAllEnemies(),activeLimit,queueCapacity,spawnBudget,positionAttempts,exclusionPadding,seed,reward);}
+        public SpawnDirector CreateDirector(RunState run,PoolService pools,GameplayEventBus events,Transform target,RandomStream random,Action<EnemyReward> reward)
+        {RequireValid();return new SpawnDirector(run,pools,events,target,GetAllEnemies(),activeLimit,queueCapacity,spawnBudget,positionAttempts,exclusionPadding,random,reward);}
         private void RequireValid(){if(!IsValid(out string reason))throw new InvalidOperationException(reason);}
     }
 }

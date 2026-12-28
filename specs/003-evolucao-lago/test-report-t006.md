@@ -2,6 +2,8 @@
 
 28/12/2026, referência `13cd99b`, Unity **6000.4.3f1**.
 **T006 concluída como etapa de testes; implementação T007 pendente.**
+Registro histórico da etapa vermelha. A execução posterior está documentada
+na [T007](test-report-t007.md), sem substituir os resultados originais abaixo.
 A suíte EditMode está vermelha pelos contratos novos, não por regressão dos
 testes anteriores. Fontes: [modelo §3](data-model.md),
 [C6](contracts/gameplay-contracts.md), [inventário](state-inventory.md) e

@@ -84,6 +84,8 @@ namespace QuackQuack.Systems.Run
         private readonly Dictionary<string, int> rewardSources = new Dictionary<string, int>(StringComparer.Ordinal);
         private readonly Dictionary<string, EnemyDefinition> rewardCatalog = new Dictionary<string, EnemyDefinition>(StringComparer.Ordinal);
         private bool bossDefeatRecorded;
+        private RandomStream dropRandom;
+        public RandomStreamState ExportDropRandomState() => dropRandom == null ? null : dropRandom.ExportState();
         private readonly HashSet<string> miniRewardSources = new HashSet<string>(StringComparer.Ordinal);
         private Func<int, bool> collectExperience;
         private static long nextRewardRun;
@@ -120,7 +122,8 @@ namespace QuackQuack.Systems.Run
             var relicCatalog = RelicCatalog;
             foreach (var definition in relicCatalog.Relics) ids.Add(definition.Id);
             Initialize(bootstrap.Run, bootstrap.Pools, bootstrap.Events, player, progression.Upgrades, progression.Runner,
-                progression.Catalog, loadout.Loadout, settings, refuges, new JsonSaveService(SavePathProvider(), ids.ToArray()));
+                progression.Catalog, loadout.Loadout, settings, refuges, new JsonSaveService(SavePathProvider(), ids.ToArray()),
+                bootstrap.RandomStreams.Drops, bootstrap.RandomStreams.Spawn);
             var hud = UnityEngine.Object.FindAnyObjectByType<QuackQuack.Presentation.UI.GameplayHud>();
             if (hud != null) hud.Bind(player.Snapshot);
         }
@@ -129,9 +132,12 @@ namespace QuackQuack.Systems.Run
 
         public void Initialize(RunState state, PoolService owner, GameplayEventBus bus, PlayerController target,
             UpgradeSystem progression, WeaponRunner runner, PrototypeBuildCatalog catalog, RelicLoadout loadout,
-            LakeRunSettings definition, FrogKingSafeArea[] safeAreas, JsonSaveService persistence)
+            LakeRunSettings definition, FrogKingSafeArea[] safeAreas, JsonSaveService persistence,
+            RandomStream drops = null, RandomStream spawn = null)
         {
             if (Ready) throw new InvalidOperationException("Run director is already initialized.");
+            if ((drops != null && drops.StreamId != "drops") || (spawn != null && spawn.StreamId != "spawn"))
+                throw new ArgumentException("Run random streams must match their producer domains.");
             if (state == null || state.Outcome.HasValue || owner == null || owner.IsDisposed || bus == null || target == null || target.State == null
                 || progression == null || runner == null || catalog == null || !catalog.IsValid(out _) || loadout == null
                 || definition == null || !definition.IsValid || safeAreas == null || persistence == null)
@@ -156,7 +162,7 @@ namespace QuackQuack.Systems.Run
             var rewardDefinitions = settings.Catalog.GetAllEnemies();
             for (int i = 0; i < rewardDefinitions.Length; i++)
             { rewardSources.Add(rewardDefinitions[i].Id, i + 1); rewardCatalog.Add(rewardDefinitions[i].Id, rewardDefinitions[i]); }
-            var dropRandom = new System.Random(unchecked(run.Seed ^ 0x52dce729));
+            dropRandom = drops ?? new RandomStream(run.Seed, "drops");
             Rewards = settings.PickupPolicy.CreateLedger(Interlocked.Increment(ref nextRewardRun), dropRandom.NextDouble,
                 settings.CalculateRewardDefeatCapacity());
             collectExperience = upgrades.TryCollectExperience;
@@ -164,7 +170,8 @@ namespace QuackQuack.Systems.Run
             foreach (var d in settings.Catalog.GetAllEncounters()) encounters.Add(d.Id, d);
             timeline = settings.Catalog.CreateSchedule(run);
             settings.Catalog.RegisterPools(pools, transform);
-            Spawns = settings.Catalog.CreateDirector(run, pools, events, player.transform, run.Seed, Reward);
+            Spawns = settings.Catalog.CreateDirector(run, pools, events, player.transform,
+                spawn ?? new RandomStream(run.Seed, "spawn"), Reward);
             int specialCapacity = 1;
             foreach (var id in miniIds) specialCapacity += rewardCatalog[id].PoolMaxSize;
             SpecialEnemies = new SpecialEnemyRegistry(specialCapacity);

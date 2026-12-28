@@ -44,7 +44,7 @@ namespace QuackQuack.Gameplay.Upgrades
             for (int i = 0; i < 120 && player != null && player.State == null; i++) yield return null;
             if (bootstrap == null || player == null || player.State == null) { enabled = false; yield break; }
             var build = new BuildState(); build.TryAddWeapon(catalog.Weapons[0].Id);
-            Upgrades = catalog.CreateUpgradeSystem(bootstrap.Run.Seed, build);
+            Upgrades = catalog.CreateUpgradeSystem(bootstrap.RandomStreams.Offers, build);
             var choices = new List<string>();
             foreach (var weapon in catalog.Weapons) choices.Add(weapon.Id);
             foreach (var passive in catalog.Passives) choices.Add(passive.Id);
