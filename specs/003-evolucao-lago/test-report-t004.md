@@ -4,6 +4,10 @@
 **T004 concluída como etapa de testes; implementação T005 pendente.**
 O resultado global EditMode é vermelho: não é aceite de identidades em produção.
 
+Desfecho posterior: a [T005](test-report-t005.md) implementou o contrato e executou
+os 59 casos com sucesso, além de cinco novos. Os resultados abaixo descrevem a
+etapa vermelha histórica da T004.
+
 Fontes do contrato: [modelo §3](data-model.md#3-simulationidentity--randomstreamstate),
 [C6](contracts/gameplay-contracts.md#c6--save-exato-e-fronteira-temporal-fr-014015),
 [inventário T002](state-inventory.md) e

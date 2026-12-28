@@ -422,3 +422,18 @@ SHA-256 canônico de caminhos/hashes: `b679e623908b48a547be5b9760aa6a143ee4d64a9
 | Systems/Save | [JsonSaveService](../../Assets/QuackQuack/Systems/Save/JsonSaveService.cs), [SaveData](../../Assets/QuackQuack/Systems/Save/SaveData.cs) |
 | Systems/Spawning | [SpawnDirector](../../Assets/QuackQuack/Systems/Spawning/SpawnDirector.cs) |
 | Systems/Upgrades | [UpgradeSystem](../../Assets/QuackQuack/Systems/Upgrades/UpgradeSystem.cs) |
+
+## 9. Acréscimo T005 — registro lógico de identidades
+
+A [T005](test-report-t005.md) acrescentou
+[SimulationIdentity](../../Assets/QuackQuack/Core/Run/SimulationIdentity.cs) em
+Core, sem substituir leases nem conectar o registro aos atores atuais.
+Estado **S**: SessionId, NextEntityId, NextAttackOrdinal, NextEventOrdinal e cada
+descritor registrado (EntityId, Owner, Target), inclusive origens retidas por
+ataques. Não reconstruir os contadores pelo maior descritor ainda presente.
+**R**: IncomingReferences é índice derivado das relações; validar grafo/recalcular
+antes de publicar. **N**: cores temporárias da validação, estruturas internas do
+dicionário e referências de processo. Não há clock/RNG/eventos nesse produtor;
+seu ownership é a thread da simulação. A captura estável continua sendo gate
+T010–T012. O índice/hash de 120 arquivos da seção 8 permanece a fotografia T002,
+anterior a este acréscimo, e não foi reclassificado como evidência da T005.

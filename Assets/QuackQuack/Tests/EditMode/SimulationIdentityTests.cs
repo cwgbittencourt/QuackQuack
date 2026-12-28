@@ -382,6 +382,65 @@ namespace QuackQuack.Tests.EditMode
             }
         }
 
+        [Test]
+        public void UnregisteringADependentReleasesOwnerAndTargetReferences()
+        {
+            var ids = New(); long owner = ids.AllocateEntityId(), target = ids.AllocateEntityId();
+            long first = ids.AllocateEntityId(), second = ids.AllocateEntityId();
+            Assert.That(ids.SetRelations(first, owner, owner), Is.True);
+            Assert.That(ids.SetRelations(second, owner, target), Is.True);
+            Assert.That(ids.Unregister(first), Is.True);
+            Assert.That(ids.Unregister(owner), Is.False, "The second dependent still needs the owner.");
+            Assert.That(ids.Unregister(target), Is.False);
+            Assert.That(ids.Unregister(second), Is.True);
+            Assert.That(ids.Unregister(owner), Is.True);
+            Assert.That(ids.Unregister(target), Is.True);
+            Assert.That(ids.EntityCount, Is.Zero);
+            Assert.That(ids.AllocateEntityId(), Is.EqualTo(5L));
+        }
+
+        [Test]
+        public void SelfTargetDoesNotPreventRetiringAnOtherwiseUnreferencedIdentity()
+        {
+            var ids = New(); long entity = ids.AllocateEntityId();
+            Assert.That(ids.SetRelations(entity, 0, entity), Is.True);
+            Assert.That(ids.Unregister(entity), Is.True);
+            Assert.That(ids.EntityCount, Is.Zero);
+            Assert.That(ids.NextEntityId, Is.EqualTo(2L));
+        }
+
+        [Test]
+        public void ClearingASelfTargetDoesNotLoseAnotherEntitysReference()
+        {
+            var ids = New(); long first = ids.AllocateEntityId(), second = ids.AllocateEntityId();
+            Assert.That(ids.SetRelations(first, 0, first), Is.True);
+            Assert.That(ids.SetRelations(second, 0, first), Is.True);
+            Assert.That(ids.SetRelations(first, 0, 0), Is.True);
+            Assert.That(ids.Unregister(first), Is.False);
+            Assert.That(ids.Target(second), Is.EqualTo(first));
+            Assert.That(ids.Unregister(second), Is.True);
+            Assert.That(ids.Unregister(first), Is.True);
+        }
+
+        [TestCase(4096)]
+        [TestCase(32768)]
+        public void DeepRestoredOwnershipChainKeepsItsRootAndRejectsABackEdge(int count)
+        {
+            var entities = new long[count]; var owners = new long[count];
+            for (int i = 0; i < count; i++)
+            {
+                entities[i] = count - i;
+                owners[i] = count - i - 1;
+            }
+            var ids = Restore(Session, count + 1L, 1, 1, entities, owners, new long[count]);
+            Assert.That(ids.EntityCount, Is.EqualTo(count));
+            Assert.That(ids.Owner(count), Is.EqualTo(count - 1L));
+            Assert.That(ids.Owner(1), Is.Zero);
+            Assert.That(ids.SetRelations(1, count, 0), Is.False);
+            Assert.That(ids.Owner(1), Is.Zero);
+            Assert.That(ids.AllocateEntityId(), Is.EqualTo(count + 1L));
+        }
+
         private static long[] EmptyRelations(int count) => new long[count];
         private static Contract New() => New(Session);
         private static Contract New(Guid session) => new Contract(Construct(new[] { typeof(Guid) }, session));
