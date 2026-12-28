@@ -1,7 +1,7 @@
 # Tasks: Evolução do Lago
 
 **Input**: [spec](spec.md), [plan](plan.md), [decisões](decisions.md), [pesquisa](research.md), [modelo](data-model.md), [contratos C1–C9](contracts/gameplay-contracts.md), [quickstart](quickstart.md).
-**Status**: T001–T002 concluídas (baseline com limites de desempenho e inventário/reproduções); T003–T107 pendentes. Produto ainda sem implementação da003.
+**Status**: T001–T003 concluídas (baseline, inventário e matriz de limites/validação); T004–T107 pendentes. Produto ainda sem implementação da 003.
 **Base**: `42117fb`; IDs locais da feature **003**. Não substituir tasks da 001/002.
 **Tests**: obrigatórios pela spec/constituição; regras, integração, player, save em novo processo, entrada física, gameplay e desempenho são evidências distintas.
 **Execution**: uma task por solicitação ou intervalo explícito; validar, registrar limitações, atualizar somente checkbox executado e fazer commit lógico. Não executar esta lista inteira automaticamente.
@@ -21,7 +21,7 @@
 
 - [x] T001 Registrar baseline003 em `specs/003-evolucao-lago/baseline.md`, com revisão/conteúdo/seed, suítes e produto normal Windows/Android quando disponível, desempenho comparável 200/400/900s, disponibilidade de aparelhos e limites; usar cópia nova e não transferir aceites históricos.
 - [x] T002 Inventariar efeitos do Quack/passivas/relíquias/evolução e todos os produtores de estado em `specs/003-evolucao-lago/state-inventory.md`: propriedade/clock/RNG/IDs, campos para snapshot e ordem Update/FixedUpdate; reproduzir composição inicial e coletar caso de contato da Formiga sem presumir defeito por inspeção.
-- [ ] T003 Especificar limites técnicos verificáveis e cenários de referência em `specs/003-evolucao-lago/validation-matrix.md`: budgets de streaming/atores/ledger/filas/save, tolerâncias físicas, fixture de continuação de comandos e campos de comparação exata; valores de orçamento sustentados pela T001, não suprimir recompensas para cumprir meta.
+- [x] T003 Especificar limites técnicos verificáveis e cenários de referência em `specs/003-evolucao-lago/validation-matrix.md`: budgets de streaming/atores/ledger/filas/save, tolerâncias físicas, fixture de continuação de comandos e campos de comparação exata; valores de orçamento sustentados pela T001, não suprimir recompensas para cumprir meta.
 
 **Checkpoint:** baseline, inventário e critérios suficientes para alterar identidades/ticks sem perder estado.
 
@@ -274,5 +274,10 @@ T002 concluída em 28/12/2026: [inventário](state-inventory.md) de efeitos/esta
 Composição inicial reproduzida: Bumerangue N1 e Quack circular manual separado.
 Contato periódico da Formiga funcionou nas oito direções do cenário controlado;
 nenhuma correção presumida ou implementação de snapshot foi aplicada.
-Próximo incremento sugerido: `/speckit-implement 003 T003`. Pendências de hardware/participantes/retorno Android
+T003 concluída em 28/12/2026: [matriz de validação](validation-matrix.md),
+budgets B01–B16/P01–P07/S01–S08, comparador de estado/continuação e 13 cenários
+com cobertura dos 20 FR/11 SC/C1–C9; 20 verificações documentais aprovadas.
+Limites novos de streaming/save são critérios de engenharia a comprovar nas
+tasks próprias, sem aceite de desempenho ou execução antecipada da fundação.
+Próximo incremento sugerido: `/speckit-implement 003 T004`. Pendências de hardware/participantes/retorno Android
 das features anteriores permanecem em suas próprias tasks.
