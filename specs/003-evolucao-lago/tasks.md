@@ -1,7 +1,7 @@
 # Tasks: Evolução do Lago
 
 **Input**: [spec](spec.md), [plan](plan.md), [decisões](decisions.md), [pesquisa](research.md), [modelo](data-model.md), [contratos C1–C9](contracts/gameplay-contracts.md), [quickstart](quickstart.md).
-**Status**: T001–T003 concluídas (baseline, inventário e matriz de limites/validação); T004–T107 pendentes. Produto ainda sem implementação da 003.
+**Status**: T001–T004 concluídas; T004 é etapa vermelha de contratos (725 testes existentes passam, 59 novos aguardam T005). T005–T107 pendentes; identidades de produção ainda não implementadas.
 **Base**: `42117fb`; IDs locais da feature **003**. Não substituir tasks da 001/002.
 **Tests**: obrigatórios pela spec/constituição; regras, integração, player, save em novo processo, entrada física, gameplay e desempenho são evidências distintas.
 **Execution**: uma task por solicitação ou intervalo explícito; validar, registrar limitações, atualizar somente checkbox executado e fazer commit lógico. Não executar esta lista inteira automaticamente.
@@ -29,7 +29,7 @@
 
 **Bloqueio:** concluir T001–T012 antes das histórias. Não criar mundo/ataques com estado impossível de exportar.
 
-- [ ] T004 [P] Criar `Assets/QuackQuack/Tests/EditMode/SimulationIdentityTests.cs` cobrindo SessionId, EntityId crescente, NextEntityId, relações e ordinais; rejeitar duplicação/restauração de IDs e distinguir identidade durável de lease/instanceId.
+- [x] T004 [P] Criar `Assets/QuackQuack/Tests/EditMode/SimulationIdentityTests.cs` cobrindo SessionId, EntityId crescente, NextEntityId, relações e ordinais; rejeitar duplicação/restauração de IDs e distinguir identidade durável de lease/instanceId.
 - [ ] T005 Implementar identidades lógicas e registry em `Assets/QuackQuack/Core/Run/SimulationIdentity.cs`, com restrição "EntityId crescente não reutilizado na sessão"; preservar proteções de lease dos pools e comprovar T004.
 - [ ] T006 [P] Criar `Assets/QuackQuack/Tests/EditMode/RandomStreamStateTests.cs` para exportação/importação e próximo sorteio de cada fluxo, versões inválidas e independência de terreno/spawn/drops/ofertas/autoescolha.
 - [ ] T007 Implementar gerador/adapter de estado exportável em `Assets/QuackQuack/Core/Shared/RandomStreamState.cs`, registrando algoritmo/versão/estado completo, e integrar nos produtores inventariados; "Seed sozinha não é estado de uma sequência já consumida", sem reflexão de System.Random ou novos sorteios no restore.
@@ -279,5 +279,9 @@ budgets B01–B16/P01–P07/S01–S08, comparador de estado/continuação e 13 c
 com cobertura dos 20 FR/11 SC/C1–C9; 20 verificações documentais aprovadas.
 Limites novos de streaming/save são critérios de engenharia a comprovar nas
 tasks próprias, sem aceite de desempenho ou execução antecipada da fundação.
-Próximo incremento sugerido: `/speckit-implement 003 T004`. Pendências de hardware/participantes/retorno Android
+T004 concluída em 28/12/2026: [contrato e execução](test-report-t004.md),
+fixture com 59 casos compiláveis, meta gerado pelo Unity e suíte EditMode nova:
+725 testes existentes passaram e 59 novos falharam com T005_PENDING, zero
+ignorados/inconclusivos. Etapa vermelha prevista; T005 não foi antecipada.
+Próximo incremento sugerido: `/speckit-implement 003 T005`. Pendências de hardware/participantes/retorno Android
 das features anteriores permanecem em suas próprias tasks.
