@@ -1,7 +1,7 @@
 # Tasks: Evolução do Lago
 
 **Input**: [spec](spec.md), [plan](plan.md), [decisões](decisions.md), [pesquisa](research.md), [modelo](data-model.md), [contratos C1–C9](contracts/gameplay-contracts.md), [quickstart](quickstart.md).
-**Status**: T001–T008 concluídas; T008 é etapa vermelha do schema (878 testes anteriores aprovados, 197 contratos novos aguardam T009). T009–T107 pendentes; DTOs/validação, barreira e restauração completa da sessão continuam nas tasks próprias.
+**Status**: T001–T009 concluídas; DTOs e preflight do snapshot implementados (1.103/1.103 EditMode, 225 de schema). T010–T107 pendentes; captura estável, integração/restauração e persistência completa da sessão continuam nas tasks próprias.
 **Base**: `42117fb`; IDs locais da feature **003**. Não substituir tasks da 001/002.
 **Tests**: obrigatórios pela spec/constituição; regras, integração, player, save em novo processo, entrada física, gameplay e desempenho são evidências distintas.
 **Execution**: uma task por solicitação ou intervalo explícito; validar, registrar limitações, atualizar somente checkbox executado e fazer commit lógico. Não executar esta lista inteira automaticamente.
@@ -34,7 +34,7 @@
 - [x] T006 [P] Criar `Assets/QuackQuack/Tests/EditMode/RandomStreamStateTests.cs` para exportação/importação e próximo sorteio de cada fluxo, versões inválidas e independência de terreno/spawn/drops/ofertas/autoescolha.
 - [x] T007 Implementar gerador/adapter de estado exportável em `Assets/QuackQuack/Core/Shared/RandomStreamState.cs`, registrando algoritmo/versão/estado completo, e integrar nos produtores inventariados; "Seed sozinha não é estado de uma sequência já consumida", sem reflexão de System.Random ou novos sorteios no restore.
 - [x] T008 [P] Criar `Assets/QuackQuack/Tests/EditMode/RunSessionSchemaTests.cs` para campos/IDs/vínculos, finitude, quantidades/tamanho e incompatibilidade SchemaVersion/ContentRevision/GeneratorVersion; validar defaults sem iniciar entidades.
-- [ ] T009 Definir DTOs puros do envelope/snapshot em `Assets/QuackQuack/Core/Run/RunSessionSnapshot.cs`, incluindo todos os estados do modelo, clocks/acumuladores e agenda, com schema e limites da T003; preservar "nenhum botão segurado ou submit pendente é reativado".
+- [x] T009 Definir DTOs puros do envelope/snapshot em `Assets/QuackQuack/Core/Run/RunSessionSnapshot.cs`, incluindo todos os estados do modelo, clocks/acumuladores e agenda, com schema e limites da T003; preservar "nenhum botão segurado ou submit pendente é reativado".
 - [ ] T010 Criar `Assets/QuackQuack/Tests/PlayMode/StableCaptureBoundaryTests.cs` para corrida Update/FixedUpdate, fila de comandos, RNG/eventos/claims e pausa durante tick; capturar sem avançar simulação nem resolver oferta e sem mistura de frames.
 - [ ] T011 Implementar barreira de captura estável em `Assets/QuackQuack/Systems/Run/SimulationCaptureCoordinator.cs`, coordenada com RunDirector/PlayerController: concluir produtores/etapa física corrente, congelar domínio e exportar clocks/acumuladores; regressões físicas anteriores continuam válidas, sem trocar solver/engine silenciosamente.
 - [ ] T012 Implementar protocolo/registry de participantes em `Assets/QuackQuack/Systems/Save/SessionSnapshotRegistry.cs`, com exportação sem eventos de domínio, validação prévia e modo Restore no bootstrap; ensaio de produtor fake pela T010 garante uma captura consistente e rollback antes de publicar sessão.
@@ -302,5 +302,10 @@ T008 concluída em 28/12/2026: [contrato e execução](test-report-t008.md),
 fixture compilada e suíte EditMode nova com 878 anteriores aprovados e 197
 T009_PENDING, zero ignorados/falhas inesperadas. Etapa vermelha prevista;
 nenhum DTO/validator de produção ou save de sessão foi antecipado.
-Próximo incremento sugerido: `/speckit-implement 003 T009`. Pendências de hardware/participantes/retorno Android
+T009 concluída em 28/12/2026: [implementação e validação](test-report-t009.md),
+DTOs puros e preflight de versões/limites/grafo/finitude sem efeitos de gameplay;
+1.103/1.103 EditMode, incluindo 225 de schema e os 197 contratos T008. Snapshot
+populado validado sem mutação e 27 corrupções recusadas; captura/save/load reais
+e entrada limpa no restore continuam nos gates seguintes.
+Próximo incremento sugerido: `/speckit-implement 003 T010`. Pendências de hardware/participantes/retorno Android
 das features anteriores permanecem em suas próprias tasks.

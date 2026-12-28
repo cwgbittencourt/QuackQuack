@@ -466,3 +466,24 @@ ela não pertence à sessão jogável. Não há relógio ou evento no gerador. A
 da simulação continua sendo o owner; capturar o conjunto junto com atores,
 filas e ofertas ainda requer a fronteira estável T010–T012. O manifesto/hash
 T002 não foi atualizado para disfarçar esta alteração como baseline intacta.
+
+## 11. Acréscimo T009 — representação destacada da sessão
+
+A [T009](test-report-t009.md) acrescenta os DTOs de
+[RunSessionSnapshot](../../Assets/QuackQuack/Core/Run/RunSessionSnapshot.cs) e
+o [preflight](../../Assets/QuackQuack/Core/Run/RunSessionSchema.cs), sem conectar
+capturadores/restauradores aos produtores desta fotografia. **S:** envelope,
+identidades/RNGs, estados 1–7 do modelo, clocks/agenda, ofertas/recursos/loadout,
+resultado/transação e contexto musical/pausa. A captura deve preencher fontes,
+atributos na emissão, hit histories, regiões e obrigações explicitamente,
+incluindo os dados privados inventariados; DTO vazio não é sessão retomável.
+**R:** registro/índices temporários da validação, bindings de conteúdo, física,
+contatos e apresentação reconstituível. **N:** leases/instâncias, callbacks,
+gestos segurados/submit/ponteiro e overrides de preferências atuais.
+
+Validação não sorteia, incrementa ID, resolve oferta, concede recompensa, cria
+GameObject ou muda DTO. Campos de comandos pendentes contêm operações de domínio
+aceitas, não botões de dispositivo a reativar. Captura coerente em Update/
+FixedUpdate e supressão/limpeza efetiva de entrada dependem de T010–T012 e dos
+adaptadores posteriores. Metas de I/O/memória e comparação em processo novo
+não foram aprovadas por testes de DTO; o manifesto T002 permanece histórico.

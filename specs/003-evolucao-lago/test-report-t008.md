@@ -2,6 +2,8 @@
 
 28/12/2026, base `16dfe1b`, Unity **6000.4.3f1**.
 **T008 concluída como etapa de testes; implementação T009 pendente.**
+Registro histórico da etapa vermelha. A implementação posterior e a suíte
+verde estão documentadas na [T009](test-report-t009.md).
 A suíte está vermelha pelos contratos novos, sem regressão dos 878 testes
 anteriores. Fontes: [modelo §§1–9](data-model.md), [C6/C7](contracts/gameplay-contracts.md),
 [limites B01–B14/S01–S03](validation-matrix.md) e [tasks](tasks.md).

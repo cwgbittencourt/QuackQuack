@@ -312,6 +312,117 @@ namespace QuackQuack.Tests.EditMode
                     Assert.That(Find(TypeAt(Contract("SaveEnvelope"),typePath),name),Is.Null,typePath+"."+name);
         }
 
+        [Test]
+        public void PopulatedBattleAndOpenOfferRemainUnchangedByRepeatedValidation()
+        {
+            var e=BattleEnvelope(); var s=e.Payload; var rng=s.RandomStreams.Select(r=>r.StateBytes).ToArray();
+            RunSessionSchema.Validate(e,Revision,1,8192,24); RunSessionSchema.Validate(e,Revision,1,8192,24);
+            Assert.That(s.SourcePhase,Is.EqualTo(RunPhase.ChoosingUpgrade));
+            Assert.That(s.Progression.OpenOffer.Candidates,Is.EqualTo(new[]{"bolhas","ovos"}));
+            Assert.That(s.Player.PrimaryAttack.RecoveryLocked,Is.True); Assert.That(s.Player.PrimaryAttack.RemainingCooldown,Is.EqualTo(0.25));
+            Assert.That(s.Projectiles[0].Phase,Is.EqualTo(SessionTravelPhase.Inbound));
+            Assert.That(s.Projectiles[0].OutboundHitIds,Is.EqualTo(new[]{2L}));
+            Assert.That(s.Projectiles[0].InboundHitIds,Is.EqualTo(new[]{7L}));
+            Assert.That(s.Rewards.Entries[0].State,Is.EqualTo(QuackQuack.Core.Progression.RewardState.Attracted));
+            Assert.That(s.Timeline.PendingSpawns[0].Remaining,Is.EqualTo(1));
+            Assert.That(s.Duel.Phase,Is.EqualTo(SessionDuelPhase.Active));
+            Assert.That(s.Music.SamplePosition,Is.EqualTo(44100L));
+            Assert.That(s.Build.RelicIds,Is.EqualTo(new[]{"test-relic"}));
+            for(int i=0;i<rng.Length;i++){Assert.That(s.RandomStreams[i].StateBytes,Is.EqualTo(rng[i]));Assert.That(s.RandomStreams[i].DrawCount,Is.EqualTo(13));}
+        }
+
+        [TestCase("actor-relations")] [TestCase("attack-owner")] [TestCase("attack-ordinal")]
+        [TestCase("hit-reference")] [TestCase("duplicate-hit")] [TestCase("duplicate-live-attack")]
+        [TestCase("area-nan")] [TestCase("ability-nan")] [TestCase("modifier-nan")]
+        [TestCase("attributes-nan")] [TestCase("clock-nan")] [TestCase("region-reference")]
+        [TestCase("reward-origin")] [TestCase("reward-claim")] [TestCase("reward-totals")]
+        [TestCase("in-flight-claim")] [TestCase("duplicate-request")] [TestCase("conflicting-duel-membership")]
+        [TestCase("closed-offer-reopened")] [TestCase("locked-relic")] [TestCase("transaction-guid")]
+        [TestCase("unknown-attack-flag")] [TestCase("feedback-time")]
+        [TestCase("duel-retired-participant")] [TestCase("boss-wrong-role")]
+        [TestCase("reward-wrong-target")] [TestCase("fractional-xp")]
+        public void PopulatedGraphRejectsCorruptionBeyondTheMinimalFixture(string mutation)
+        {
+            var e=BattleEnvelope(); RunSessionSchema.Validate(e,Revision,1,8192,24); var s=e.Payload;
+            switch(mutation)
+            {
+                case "actor-relations": s.Actors[0].TargetEntityId=7; break;
+                case "attack-owner": s.Projectiles[0].OwnerEntityId=2; break;
+                case "attack-ordinal": s.Projectiles[0].AttackOrdinal=s.NextAttackOrdinal; break;
+                case "hit-reference": s.Projectiles[0].InboundHitIds=new[]{999L}; break;
+                case "duplicate-hit": s.Projectiles[0].InboundHitIds=new[]{7L,7L}; break;
+                case "duplicate-live-attack": s.Areas[0].EntityId=3; s.Areas[0].OwnerEntityId=1; break;
+                case "area-nan": s.Areas[0].Radius=double.NaN; break;
+                case "ability-nan": s.Actors[0].Abilities[0].LockedDirectionX=double.NaN; break;
+                case "modifier-nan": s.Player.Modifiers[0].Value=double.NaN; break;
+                case "attributes-nan": s.Projectiles[0].EffectiveAttributes.Damage=double.NaN; break;
+                case "clock-nan": s.ProducerClocks[0].Accumulator=double.NaN; break;
+                case "region-reference": s.World.Pins[0].X=999; break;
+                case "reward-origin": s.Rewards.Entries[0].SourceEntityId=2; break;
+                case "reward-claim": s.Rewards.Entries[0].Claimed=true; break;
+                case "reward-totals": s.Rewards.Closure.Registered=2; break;
+                case "in-flight-claim": s.Rewards.Closure.InFlight=1; break;
+                case "duplicate-request": s.Timeline.PendingSpecials[0].Ordinal=1; break;
+                case "conflicting-duel-membership": s.Duel.SuspendedCommonIds=new[]{2L}; break;
+                case "closed-offer-reopened": s.Progression.ClosedOffers[0].IsClosed=false; break;
+                case "locked-relic": s.Build.UnlockedRelicIds=Array.Empty<string>(); break;
+                case "transaction-guid": s.Result.TransactionId="malformed"; break;
+                case "unknown-attack-flag": s.Projectiles[0].Traits=(SessionAttackTraits)1024; break;
+                case "feedback-time": s.PresentationEffects[0].Age=2; break;
+                case "duel-retired-participant": s.Duel.ParticipantIds=new[]{1L,7L}; break;
+                case "boss-wrong-role": s.Boss.EntityId=3; break;
+                case "reward-wrong-target": s.Rewards.Entries[0].AttractionTargetEntityId=2; break;
+                case "fractional-xp": s.Rewards.Entries[0].Value=1.5; break;
+                default: Assert.Fail("Unknown mutation"); break;
+            }
+            Assert.That(()=>RunSessionSchema.Validate(e,Revision,1,8192,24),Throws.InstanceOf<ArgumentException>(),mutation);
+        }
+
+        private static SaveEnvelope BattleEnvelope()
+        {
+            var e=(SaveEnvelope)ValidEnvelope(); var s=e.Payload;
+            e.SimulationTick=1000; s.ElapsedSeconds=650; s.PhysicsAccumulator=0.005;
+            s.SourcePhase=RunPhase.ChoosingUpgrade; s.NextEntityId=9; s.NextAttackOrdinal=20; s.NextEventOrdinal=100;
+            s.Entities=Enumerable.Range(1,8).Select(i=>new SessionIdentityRecord{EntityId=i}).ToArray();
+            s.Entities[1].TargetEntityId=1; s.Entities[2].OwnerEntityId=1;
+            s.Entities[3].OwnerEntityId=2; s.Entities[4].OwnerEntityId=2; s.Entities[7].OwnerEntityId=1;
+            var streams=new SimulationRandomStreams(42);
+            foreach(var stream in new[]{streams.Terrain,streams.Spawn,streams.Drops,streams.Offers,streams.AutoChoice})for(int i=0;i<13;i++)stream.NextUInt32();
+            s.RandomStreams=streams.ExportStates();
+            s.Player.PrimaryAttack.UsesInSequence=3; s.Player.PrimaryAttack.RecoveryLocked=true;
+            s.Player.PrimaryAttack.RemainingCooldown=0.25; s.Player.PrimaryAttack.AttackOrdinal=3;
+            s.Player.Modifiers=new[]{new SessionModifier{SourceId="test-slow",Attribute=SessionAttribute.Speed,Mode=SessionModifierMode.Multiply,Value=0.5}};
+            s.Player.PrimaryAttack.Waves=new[]{new SessionArea{EntityId=8,OwnerEntityId=1,AttackOrdinal=3,ContentId="quack-frontal",RemainingTime=0.2,Radius=2,Phase=SessionActionPhase.Active,HitIds=new[]{2L},EmittedHitEventOrdinals=new[]{4L}}};
+            s.Actors=new[]{new SessionActor{EntityId=2,ContentId="libelula-alfa",Role=SessionActorRole.MiniBoss,Health=10,MaxHealth=20,TargetEntityId=1,Phase=SessionActionPhase.Active,RemainingTime=0.5,
+                Abilities=new[]{new SessionAbility{AbilityId="test-dive",Phase=SessionActionPhase.Active,RemainingTime=0.5,AttackOrdinal=5,NextEventOrdinal=6,HitIds=new[]{1L}}}}};
+            s.Projectiles=new[]{new SessionProjectile{EntityId=3,ContentId="bumerangue",OwnerEntityId=1,AttackOrdinal=2,RemainingLife=1,Age=0.7,Radius=0.2,Phase=SessionTravelPhase.Inbound,Traits=SessionAttackTraits.Reflectable,OutboundHitIds=new[]{2L},InboundHitIds=new[]{7L}}};
+            s.Areas=new[]{new SessionArea{EntityId=4,ContentId="test-area",OwnerEntityId=2,AttackOrdinal=5,RemainingTime=1,Radius=2,Phase=SessionActionPhase.Active,TargetEntityId=1,HitIds=new[]{1L}}};
+            s.SpiderWebs=new[]{new SessionWeb{EntityId=5,ContentId="test-web",OwnerEntityId=2,AttackOrdinal=6,RemainingTime=2,Radius=1,Phase=SessionActionPhase.Active}};
+            s.Boss.RefugeStates=new[]{new SessionRefuge{EntityId=6,ContentId="test-refuge",Health=1,MaxHealth=1,Radius=1}};
+            s.Build.RelicIds=new[]{"test-relic"}; s.Build.UnlockedRelicIds=new[]{"test-relic","other-relic"}; s.Build.RelicLoadoutVersion=2;
+            s.Progression.ClosedOffers=new[]{new SessionOffer{OfferId="old",IsClosed=true,Candidates=new[]{"pulmao-poderoso"}}};
+            s.Progression.OpenOffer=new SessionOffer{OfferId="current",Candidates=new[]{"bolhas","ovos"}};
+            s.World.Regions[0].Resident=true; s.World.Regions[0].PhysicsEnabled=true;
+            s.World.Pins=new[]{new SessionRegionPin{OwnerEntityId=2,ReasonId="duel"}};
+            s.Rewards.NextDefeatOrdinal=2; s.Rewards.NextRewardOrdinal=2;
+            s.Rewards.Defeats=new[]{new SessionDefeat{DefeatOrdinal=1,SourceEntityId=7,ContentId="formiga"}};
+            s.Rewards.Entries=new[]{new SessionReward{RewardId="reward-1",DefeatOrdinal=1,SourceEntityId=7,Ordinal=1,Value=2,Emitted=true,AttractionTargetEntityId=1,State=QuackQuack.Core.Progression.RewardState.Attracted}};
+            s.Rewards.Closure.Registered=1;
+            s.Timeline.ElapsedSeconds=650; s.Timeline.NextRequestOrdinal=3; s.Timeline.ActiveEncounterId="libelula";
+            s.Timeline.EmittedSpecialIds=new[]{"libelula","cururu"};
+            s.Timeline.PendingSpawns=new[]{new SessionSpawnRequest{Ordinal=1,EncounterId="wave",ContentId="formiga",Quantity=2,Remaining=1,Width=2,Height=2,RequestedTick=17,DeadlineTick=20}};
+            s.Timeline.PendingSpecials=new[]{new SessionSpecialRequest{Ordinal=2,EncounterId="cururu",RequestedTime=600}};
+            s.Duel.EncounterId="libelula"; s.Duel.Phase=SessionDuelPhase.Active;
+            s.Duel.RegionKeys=new[]{new SessionRegion()}; s.Duel.ParticipantIds=new[]{1L,2L};
+            s.Duel.BarrierState=new[]{new SessionBarrier{SegmentId="edge",Width=10,Height=1}};
+            s.ProducerClocks=new[]{new SessionClock{ProducerId="scheduler",Tick=17,Accumulator=0.005,NextEventTime=650.2}};
+            s.PendingCommands=new[]{new SessionCommand{Ordinal=10,Tick=17,Kind=SessionCommandKind.Move,SourceEntityId=1,MoveX=1}};
+            s.Context.PauseOwners=new[]{"upgrade"}; s.Context.OpenModal="upgrade";
+            s.Music.Context=SessionMusicContext.Duel; s.Music.ClipId="test-clip"; s.Music.SamplePosition=44100; s.Music.Paused=true;
+            s.PresentationEffects=new[]{new SessionFeedback{ContentId="test-feedback",OwnerEntityId=1,EventOrdinal=4,Age=0.25,Duration=1,Radius=2}};
+            return e;
+        }
+
         private static object ValidEnvelope()
         {
             var e=New(Contract("SaveEnvelope"));
