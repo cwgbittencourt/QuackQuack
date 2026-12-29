@@ -1,7 +1,7 @@
 # Tasks: Evolução do Lago
 
 **Input**: [spec](spec.md), [plan](plan.md), [decisões](decisions.md), [pesquisa](research.md), [modelo](data-model.md), [contratos C1–C9](contracts/gameplay-contracts.md), [quickstart](quickstart.md).
-**Status**: T001–T013 concluídas. T013 é etapa vermelha prevista: 1.103 testes EditMode anteriores aprovados e 42 novos T017_PENDING, sem falhas inesperadas; produção permanece na T012. T014–T107 pendentes. Evidências e limites em [T012](test-report-t012.md) e [T013](test-report-t013.md).
+**Status**: T001–T014 concluídas. Etapas de testes T013/T014: 1.106 EditMode aprovados, 42 T017_PENDING e 29 T018_PENDING, sem falhas inesperadas; produção permanece na T012. T015–T107 pendentes. Evidências e limites em [T012](test-report-t012.md), [T013](test-report-t013.md) e [T014](test-report-t014.md).
 **Base**: `42117fb`; IDs locais da feature **003**. Não substituir tasks da 001/002.
 **Tests**: obrigatórios pela spec/constituição; regras, integração, player, save em novo processo, entrada física, gameplay e desempenho são evidências distintas.
 **Execution**: uma task por solicitação ou intervalo explícito; validar, registrar limitações, atualizar somente checkbox executado e fazer commit lógico. Não executar esta lista inteira automaticamente.
@@ -45,7 +45,7 @@
 **Independent test:** nova partida, alvos frente/atrás, limite/recuperação e preenchimento/evolução dos slots nas entradas suportadas.
 
 - [x] T013 [P] [US1] Criar `Assets/QuackQuack/Tests/EditMode/PrimaryAttackStateTests.cs`: "usesInSequence 0..3", "recoveryThreshold=0,75", lock no terceiro uso ou esgotamento, fronteiras74,99/75%, reserva alta, ticks posteriores, custo negado e recomposição de capacidade sem bypass.
-- [ ] T014 [P] [US1] Criar `Assets/QuackQuack/Tests/EditMode/BuildSlotPolicyTests.cs` para "AdditionalWeaponCapacity=3, PassiveCapacity=6", principal reservado, Bumerangue por escolha, evolução no mesmo slot e oferta sem saída/armas maximizadas/banidas.
+- [x] T014 [P] [US1] Criar `Assets/QuackQuack/Tests/EditMode/BuildSlotPolicyTests.cs` para "AdditionalWeaponCapacity=3, PassiveCapacity=6", principal reservado, Bumerangue por escolha, evolução no mesmo slot e oferta sem saída/armas maximizadas/banidas.
 - [ ] T015 [P] [US1] Criar `Assets/QuackQuack/Tests/PlayMode/PrimaryAttackIntegrationTests.cs` cobrindo uma onda/cobrança por borda, segurar botão, setor frente/atrás, sem Quack circular/runner paralelo, efeitos migrados e evolução manual com passivas/relíquias.
 - [ ] T016 [US1] Definir e autorar dados do principal em `Assets/QuackQuack/Content/Weapons/PrimaryAttackPolicyDefinition.cs` e gerador `Assets/QuackQuack/Editor/PrimaryAttackSetup.cs`: inventário T002 vira matriz efeito-origem/destino, custo/cooldown/regen editáveis; obter revisão de valores antes de integrar, sem neutralizar a penalidade de três usos.
 - [ ] T017 [US1] Implementar estado/resolução manual em `Assets/QuackQuack/Core/Combat/PrimaryAttackState.cs` e adaptar `Assets/QuackQuack/Gameplay/Player/PlayerController.cs`/`Assets/QuackQuack/Gameplay/Weapons/WeaponRunner.cs`: uma tentativa por borda, empurrão/reflexão/interrupção elegíveis só no setor e evolução fora do agendamento automático; comprovar T013/T015.
@@ -327,5 +327,9 @@ T013 concluída em 29/12/2026: [contratos e execução](test-report-t013.md), 42
 compiláveis de sequência/lock75%, ticks, custo/cooldown, pausa e capacidade.
 EditMode: 1.103 anteriores aprovados e 42 T017_PENDING, sem ignorados ou falhas
 inesperadas. Produção não foi alterada e T017 não foi antecipada.
-Próximo incremento sugerido: `/speckit-implement 003 T014`. Pendências de hardware/participantes/retorno Android
+T014 concluída em 29/12/2026: [contratos e execução](test-report-t014.md), 29 casos
+de política/build/ofertas e três de catálogo independentes. EditMode final:
+1.106 aprovados, 42 T017_PENDING anteriores e 29 T018_PENDING, sem falhas
+inesperadas ou ignorados. T018/T019 não foram antecipadas; produção inalterada.
+Próximo incremento sugerido: `/speckit-implement 003 T015`. Pendências de hardware/participantes/retorno Android
 das features anteriores permanecem em suas próprias tasks.
