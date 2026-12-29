@@ -487,3 +487,27 @@ aceitas, não botões de dispositivo a reativar. Captura coerente em Update/
 FixedUpdate e supressão/limpeza efetiva de entrada dependem de T010–T012 e dos
 adaptadores posteriores. Metas de I/O/memória e comparação em processo novo
 não foram aprovadas por testes de DTO; o manifesto T002 permanece histórico.
+
+## 12. Acréscimo T011 — fronteira e clocks integrados
+
+A [T011](test-report-t011.md) conecta
+[SimulationCaptureCoordinator](../../Assets/QuackQuack/Systems/Run/SimulationCaptureCoordinator.cs)
+ao RunDirector e PlayerController. Seus scopes delimitam Advance e o produtor
+físico; hooks após física2D/LateUpdate esperam o fim do trabalho aceito, sem
+executar outro tick para capturar. Novos comandos/passos ficam bloqueados desde
+o pedido. A participação física da cena é retida e a pausa só é adquirida após
+a etapa corrente. Descartar o coordenador restaura física/vínculo/hooks.
+
+**S:** SourcePhase, clocks/ticks/tempo local/nextBatch/nextQuack exportáveis pelos
+dois produtores e restante físico observado no pedido. CapturedClocks faz cópia;
+estado/RNG/filas de outros produtores continuam responsabilidades dos adaptadores.
+**R:** registros de corpos/pause ownership/índices de hook e bindings de processo;
+não serializar Rigidbody2D ou delegados do callback. **N:** escopos abertos,
+handles nativos e gestos descartados. Não capturar enquanto houver scope/claim
+em curso. LastSnapshot só muda após retorno válido do exportador; falha mantém
+contexto pausado e snapshot anterior.
+
+Esta integração não completa o export/restore de cada linha da fotografia T002,
+nem o protocolo T012. Pausa de captura preserva oferta/recursos e relógios; load
+em novo processo, religações, contatos e propriedades específicas de produtores
+continuam seus gates. O manifesto T002 permanece um registro anterior à mudança.

@@ -337,6 +337,52 @@ namespace QuackQuack.Tests.PlayMode
             for(int i=0;i<1024;i++)Assert.That(a.NextUInt32(),Is.EqualTo(b.NextUInt32()));
         }
 
+        [UnityTest] public IEnumerator FrozenMotionAndDetachedClockObservationsSurviveRelease()
+        {
+            var body=player.GetComponent<Rigidbody2D>();var velocity=new Vector2(2,0.25f);body.linearVelocity=velocity;
+            Assert.That(Request(),Is.True);yield return Captured();
+            Assert.That(body.simulated,Is.False);Assert.That(body.linearVelocity,Is.EqualTo(velocity));
+            var service=(SimulationCaptureCoordinator)coordinator.Instance;var clocks=service.CapturedClocks;
+            Assert.That(clocks.Select(c=>c.ProducerId),Is.EqualTo(new[]{"run-update","player-fixed"}));
+            long tick=clocks[1].Tick;double elapsed=clocks[1].Accumulator;clocks[1].Tick=long.MaxValue;clocks[1].Accumulator=999;
+            Assert.That(service.CapturedClocks[1].Tick,Is.EqualTo(tick));Assert.That(service.CapturedClocks[1].Accumulator,Is.EqualTo(elapsed));
+            Vector2 position=body.position;for(int i=0;i<3;i++)yield return null;
+            Assert.That(body.position,Is.EqualTo(position));Assert.That(coordinator.Release(),Is.True);
+            Assert.That(body.simulated,Is.True);Assert.That(body.linearVelocity,Is.EqualTo(velocity),"Resume must not erase the retained physical state while discarding input edges.");
+        }
+
+        [UnityTest] public IEnumerator DisposalRestoresPhysicsUnbindsThePlayerAndDoesNotResumeTheRun()
+        {
+            var body=player.GetComponent<Rigidbody2D>();Assert.That(Request(),Is.True);yield return Captured();
+            var service=(SimulationCaptureCoordinator)coordinator.Instance;service.Dispose();service.Dispose();
+            Assert.That(player.CaptureCoordinator,Is.Null);Assert.That(body.simulated,Is.True);Assert.That(run.Phase,Is.EqualTo(RunPhase.Paused));
+            Assert.That(service.TryRequestCapture(Export),Is.False);Assert.That(service.TryReleaseCapture(),Is.False);
+            for(int i=0;i<3;i++)yield return null;
+        }
+
+        [UnityTest] public IEnumerator RejectedWorkerDisposalDoesNotLoseTheOwningMutation()
+        {
+            var token=coordinator.Enter("thread-owner");Exception error=null;
+            var worker=new System.Threading.Thread(()=>{try{token.Dispose();}catch(Exception caught){error=caught;}});
+            worker.Start();Assert.That(worker.Join(1000),Is.True);Assert.That(error,Is.TypeOf<InvalidOperationException>());
+            Assert.That(Request(),Is.True);Assert.That(exports,Is.Zero);token.Dispose();yield return Captured();
+            Assert.That(exports,Is.EqualTo(1));
+        }
+
+        [UnityTest] public IEnumerator PendingBoundaryAlsoHoldsBodiesCreatedByTheAcceptedProducerTail()
+        {
+            using(coordinator.Enter("pending-body-creation"))
+            {
+                Assert.That(Request(),Is.True);yield return null;
+                var created=new GameObject("T011 late accepted body",typeof(Rigidbody2D));created.transform.SetParent(probeRoot.transform);
+                var body=created.GetComponent<Rigidbody2D>();body.gravityScale=0;created.transform.position=new Vector3(50,50,0);body.position=new Vector2(50,50);Physics2D.SyncTransforms();body.linearVelocity=Vector2.right;
+                Vector2 position=body.position;
+                yield return new WaitForFixedUpdate();yield return new WaitForFixedUpdate();
+                Assert.That(body.simulated,Is.False);Assert.That(body.position,Is.EqualTo(position));Assert.That(exports,Is.Zero);
+            }
+            yield return Captured(false);
+        }
+
         private bool Request(Func<SaveEnvelope> export=null)
         {
             bool accepted=coordinator.Request(export??Export);

@@ -35,6 +35,8 @@ namespace QuackQuack.Systems.Run
         private struct Wave { public EncounterDefinition Definition; public string[] Ids; public int[] Quantities; }
         public static Func<string> SavePathProvider { get; set; } = () => Path.Combine(Application.persistentDataPath, "lake-relics.json");
         public bool AutomaticTick { get; set; } = true;
+        public SimulationCaptureCoordinator CaptureCoordinator { get; private set; }
+        public SessionClock ExportSimulationClock() => new SessionClock { ProducerId="run-update",Tick=tick,Accumulator=run?.ElapsedSeconds??0,NextEventTime=nextBatch };
         public bool Ready { get; private set; }
         public long SimulationTick => tick;
         public SpawnDirector Spawns { get; private set; }
@@ -196,6 +198,7 @@ namespace QuackQuack.Systems.Run
             if (pauseButton != null) pauseButton.onClick.AddListener(TogglePause);
             player.SetExternalPauseButton(pauseButton != null);
             if (abandonButton != null) abandonButton.onClick.AddListener(Abandon);
+            CaptureCoordinator = new SimulationCaptureCoordinator(run,player,ExportSimulationClock);
             Ready = true;
             GetComponent<QuackQuack.Systems.Diagnostics.PerformanceTelemetry>()?.Bind(pools, Scheduler);
             if (run.Phase == RunPhase.Preparing) run.TryTransition(RunPhase.Playing);
@@ -231,6 +234,12 @@ namespace QuackQuack.Systems.Run
         public void Advance(float seconds, Rect visibleArea)
         {
             if (float.IsNaN(seconds) || float.IsInfinity(seconds) || seconds < 0 || !SpawnRequest.ValidRegion(visibleArea)) throw new ArgumentException("Valid timestep and camera bounds required.");
+            if(CaptureCoordinator!=null && CaptureCoordinator.BlocksNewSteps)return;
+            using(var mutation=CaptureCoordinator!=null?CaptureCoordinator.BeginStep():default)
+                AdvanceCore(seconds,visibleArea);
+        }
+        private void AdvanceCore(float seconds,Rect visibleArea)
+        {
             if (!Ready || disposed) return;
             if (ending) { Finish(); return; }
             if (!run.IsSimulating) return;
@@ -398,7 +407,7 @@ namespace QuackQuack.Systems.Run
             foreach (string id in relics.UnlockedIds) if (knownUnlocks.Add(id)) results.RecordItem(id, 1);
             if (relics.Version != savedVersion) dirty = true;
         }
-        public void TogglePause() { if (!Ready || ending) return; if (run.IsSimulating) run.TryTransition(RunPhase.Paused); else if (run.Phase == RunPhase.Paused) run.TryResume(); }
+        public void TogglePause() { if (!Ready || ending || (CaptureCoordinator?.BlocksNewSteps??false)) return; if (run.IsSimulating) run.TryTransition(RunPhase.Paused); else if (run.Phase == RunPhase.Paused) run.TryResume(); }
         public void Abandon() { TryAbandon(); }
         public bool TryAbandon()
         {
@@ -473,6 +482,7 @@ namespace QuackQuack.Systems.Run
         private void OnApplicationPause(bool paused) { if (Ready && paused) { if (run.IsSimulating) TogglePause(); Persist(); } }
         private void OnDestroy()
         {
+            CaptureCoordinator?.Dispose();
             batchedRewards?.Dispose();
             if (!Ready || disposed) return;
             if (!run.Outcome.HasValue) TryAbandon();

@@ -2,6 +2,8 @@
 
 29/12/2026, referência `9dc30d3`, Unity **6000.4.3f1**.
 **T010 concluída como etapa de testes; implementação T011 pendente.**
+Registro histórico da etapa vermelha. A execução posterior da barreira e suas
+regressões está documentada na [T011](test-report-t011.md).
 Referências: [C6](contracts/gameplay-contracts.md), [modelo §8](data-model.md),
 [interleavings/S06/tolerâncias T003](validation-matrix.md),
 [inventário de clocks](state-inventory.md) e [DTOs T009](test-report-t009.md).

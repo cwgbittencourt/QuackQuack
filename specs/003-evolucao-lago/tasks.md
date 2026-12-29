@@ -1,7 +1,7 @@
 # Tasks: Evolução do Lago
 
 **Input**: [spec](spec.md), [plan](plan.md), [decisões](decisions.md), [pesquisa](research.md), [modelo](data-model.md), [contratos C1–C9](contracts/gameplay-contracts.md), [quickstart](quickstart.md).
-**Status**: T001–T010 concluídas; T010 é etapa vermelha da barreira (652 PlayMode anteriores aprovados, 28 contratos novos aguardam T011). T011–T107 pendentes; coordenação de captura, registry/restauração e persistência completa continuam nas tasks próprias.
+**Status**: T001–T011 concluídas; barreira integrada, 1.103/1.103 EditMode, 683/683 PlayMode e fixture final32/32, build/teste Windows e sonda IL2CPP controlada. T012–T107 pendentes; registry, captura/restauração de produtores e persistência completa continuam nas tasks próprias.
 **Base**: `42117fb`; IDs locais da feature **003**. Não substituir tasks da 001/002.
 **Tests**: obrigatórios pela spec/constituição; regras, integração, player, save em novo processo, entrada física, gameplay e desempenho são evidências distintas.
 **Execution**: uma task por solicitação ou intervalo explícito; validar, registrar limitações, atualizar somente checkbox executado e fazer commit lógico. Não executar esta lista inteira automaticamente.
@@ -36,7 +36,7 @@
 - [x] T008 [P] Criar `Assets/QuackQuack/Tests/EditMode/RunSessionSchemaTests.cs` para campos/IDs/vínculos, finitude, quantidades/tamanho e incompatibilidade SchemaVersion/ContentRevision/GeneratorVersion; validar defaults sem iniciar entidades.
 - [x] T009 Definir DTOs puros do envelope/snapshot em `Assets/QuackQuack/Core/Run/RunSessionSnapshot.cs`, incluindo todos os estados do modelo, clocks/acumuladores e agenda, com schema e limites da T003; preservar "nenhum botão segurado ou submit pendente é reativado".
 - [x] T010 Criar `Assets/QuackQuack/Tests/PlayMode/StableCaptureBoundaryTests.cs` para corrida Update/FixedUpdate, fila de comandos, RNG/eventos/claims e pausa durante tick; capturar sem avançar simulação nem resolver oferta e sem mistura de frames.
-- [ ] T011 Implementar barreira de captura estável em `Assets/QuackQuack/Systems/Run/SimulationCaptureCoordinator.cs`, coordenada com RunDirector/PlayerController: concluir produtores/etapa física corrente, congelar domínio e exportar clocks/acumuladores; regressões físicas anteriores continuam válidas, sem trocar solver/engine silenciosamente.
+- [x] T011 Implementar barreira de captura estável em `Assets/QuackQuack/Systems/Run/SimulationCaptureCoordinator.cs`, coordenada com RunDirector/PlayerController: concluir produtores/etapa física corrente, congelar domínio e exportar clocks/acumuladores; regressões físicas anteriores continuam válidas, sem trocar solver/engine silenciosamente.
 - [ ] T012 Implementar protocolo/registry de participantes em `Assets/QuackQuack/Systems/Save/SessionSnapshotRegistry.cs`, com exportação sem eventos de domínio, validação prévia e modo Restore no bootstrap; ensaio de produtor fake pela T010 garante uma captura consistente e rollback antes de publicar sessão.
 
 ## Phase 3: US1 — Principal e build (P1)
@@ -313,5 +313,11 @@ interleavings nativas e falha sem publicação parcial; produtor fake só nos te
 Suíte PlayMode completa: 652 anteriores aprovados, 28 T011_PENDING; versão final
 da fixture recompilada/reexecutada com os mesmos 28 esperados, zero ignorados
 ou falhas inesperadas. Coordenação de produção não foi antecipada.
-Próximo incremento sugerido: `/speckit-implement 003 T011`. Pendências de hardware/participantes/retorno Android
+T011 concluída em 29/12/2026: [implementação e evidências](test-report-t011.md),
+coordenador em fronteiras do PlayerLoop com scopes, física retida, clocks e
+liberação por dono, sem simulação extra. 1.103/1.103 EditMode, 683/683 PlayMode
+e fixture final32/32; build normal Windows IL2CPP validada pelo usuário e sonda
+controlada nativa aprovada, com tentativa inicial inconclusiva preservada.
+Registry/restore de sessão e save em novo processo permanecem nas tasks próprias.
+Próximo incremento sugerido: `/speckit-implement 003 T012`. Pendências de hardware/participantes/retorno Android
 das features anteriores permanecem em suas próprias tasks.

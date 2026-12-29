@@ -49,6 +49,16 @@ namespace QuackQuack.Gameplay.Player
         private readonly Collider2D[] overlaps = new Collider2D[128];
         private readonly QuackSystem quack = new QuackSystem();
         public PlayerState State { get; private set; }
+        public SimulationCaptureCoordinator CaptureCoordinator { get; private set; }
+        public SessionClock ExportSimulationClock() => new SessionClock { ProducerId="player-fixed",Tick=tick,Accumulator=simulationSeconds,NextEventTime=nextQuack };
+        internal void BindCaptureCoordinator(SimulationCaptureCoordinator coordinator)
+        {
+            if(CaptureCoordinator!=null && CaptureCoordinator!=coordinator)throw new System.InvalidOperationException("Player already has a capture owner.");
+            CaptureCoordinator=coordinator;
+        }
+        internal void UnbindCaptureCoordinator(SimulationCaptureCoordinator coordinator) { if(CaptureCoordinator==coordinator)CaptureCoordinator=null; }
+        internal void DiscardCaptureInput() { input?.Read();move=Vector2.zero;requestedQuack=false;RefreshInputContext(); }
+        private bool CaptureBlocked => CaptureCoordinator?.BlocksNewSteps??false;
         public event System.Action RelicsRequested;
         private bool menuInputBlocked;
         public void SetMenuInputBlocked(bool blocked) { menuInputBlocked = blocked; RefreshInputContext(); ClearCommands(); }
@@ -65,7 +75,7 @@ namespace QuackQuack.Gameplay.Player
         public bool VisualSimulationActive => CanSimulate;
         public void SetExternalPauseButton(bool available)
         { if (input is UnifiedPlayerInput unified) unified.SetExternalPauseButton(available); }
-        public bool QuackReady => CanSimulate && simulationSeconds >= nextQuack && State.Breath.Current > 0;
+        public bool QuackReady => !CaptureBlocked && CanSimulate && simulationSeconds >= nextQuack && State.Breath.Current > 0;
 
         private void Awake()
         {
@@ -114,6 +124,7 @@ namespace QuackQuack.Gameplay.Player
         {
             lastInputSource = command.Source;
             if (State == null || !isActiveAndEnabled) return;
+            if(CaptureBlocked){ClearCommands();return;}
             if (menuInputBlocked) { ClearCommands(); return; }
             if (command.RelicsPressed && !command.PausePressed) { RelicsRequested?.Invoke(); ClearCommands(); return; }
             if (command.PausePressed)
@@ -130,7 +141,12 @@ namespace QuackQuack.Gameplay.Player
 
         private void FixedUpdate()
         {
-            if (!CanSimulate) { ClearCommands(); return; }
+            if (CaptureBlocked || !CanSimulate) { ClearCommands(); return; }
+            using(var mutation=CaptureCoordinator!=null?CaptureCoordinator.BeginStep():default)
+                AdvancePhysicalStep();
+        }
+        private void AdvancePhysicalStep()
+        {
             physicsStart = checkedPosition = body.position;
             simulationSeconds += Time.fixedDeltaTime;
             tick++;
@@ -268,10 +284,10 @@ namespace QuackQuack.Gameplay.Player
         private void ClearCommands()
         {
             move = Vector2.zero; requestedQuack = false;
-            if (body != null) body.linearVelocity = Vector2.zero;
+            if (body != null && !CaptureBlocked) body.linearVelocity = Vector2.zero;
         }
-        private void RefreshInputContext() => ownedInput?.SetContext(!menuInputBlocked && isActiveAndEnabled && run != null && run.IsSimulating,
-            !menuInputBlocked && isActiveAndEnabled && run != null && run.Phase == RunPhase.Paused);
+        private void RefreshInputContext() => ownedInput?.SetContext(!CaptureBlocked && !menuInputBlocked && isActiveAndEnabled && run != null && run.IsSimulating,
+            !CaptureBlocked && !menuInputBlocked && isActiveAndEnabled && run != null && run.Phase == RunPhase.Paused);
         private void OnDisable() { ClearCommands(); ownedInput?.SetContext(false, false); }
         private void OnEnable()
         {
