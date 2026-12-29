@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ca0b676623d258e43b4ac455b0458288, type: 3}
+  m_Name: PrimaryAttackPolicy
+  m_EditorClassIdentifier: QuackQuack.Runtime::QuackQuack.Content.Weapons.PrimaryAttackPolicyDefinition
+  id: primary-quack-policy
+  displayName: Principal manual do Pato
+  weapon: {fileID: 11400000, guid: ae8317d11c239504db7cc8ad38ec156e, type: 2}
+  evolutionWeapon: {fileID: 11400000, guid: a272733ecb84e844e82d12549fbe0c4c, type: 2}
+  capacity: 100
+  cost: 50
+  cooldown: 0.3
+  landRecovery: 12
+  waterRecovery: 24
+  push: 2
+  interruption: 0.6
+  fullMultiplier: 2
+  reflectionSpeed: 7
+  maximumUses: 3
+  recoveryThreshold: 0.75

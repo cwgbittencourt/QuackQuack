@@ -48,7 +48,8 @@ spec/contratos antes da task afetada.
 - Custo/cooldown/regen e recuperação devem ser autorados e comparados com os
   efeitos existentes. Perfil não pode permitir burlar limite por recuperação no
   mesmo tick; testar capacidade modificada e o caso de chegar ao terceiro uso com
-  reserva alta. Nenhum novo custo foi aprovado por estes documentos.
+  reserva alta. Nenhum novo custo foi aprovado no planejamento; o gate de revisão
+  foi atendido posteriormente na T016, conforme registro abaixo.
 - Cura comum precisa ficar menos abundante em playtest, com percentual definido
   na task de balanceamento. Baseline atual 10%/cura15%; miniboss50% e chefe sem
   XP/cura preservados até pedido contrário. Não adotar 5% ou novo dobro do Sabão
@@ -65,3 +66,20 @@ spec/contratos antes da task afetada.
 
 Nenhum gate acima foi encerrado por autoria deste plano. São dependências locais
 antes de integrar valores/assets, não clarificações arquiteturais omitidas.
+
+## Revisão de implementação T016 — 29/12/2026
+
+Após geração/validação do candidato isolado, o usuário respondeu **“Aprovar perfil
+e matriz da revisão”**. Revisão recebida antes do vínculo ao personagem. Aprova-se
+o [perfil e a matriz T016](primary-attack-review.md): custo fixo50, capacidade 100,
+cooldown manual 0,3 s, recuperação 12/24 por segundo, três usos/limiar 75%, dano dos
+níveis do frontal/supersônico e multiplicador cheio 2 uma vez, sem somar o circular.
+
+O perfil 50 preservou recuperação adicional ao cooldown no envelope autorado
+atual de 76.032 combinações de níveis/terrenos/relíquias. O gerador e a referência
+opcional de dados no Pato foram integrados após essa aprovação. O resolver novo
+continua na T017; o Quack legado ainda usa os dados antigos até essa migração.
+
+Esta revisão encerra o gate de autoria de valores/matriz da T016. Não aprova
+gameplay, arte/áudio, desempenho ou outras tarefas de balanceamento. Evidências
+e limites em [relatório T016](test-report-t016.md).

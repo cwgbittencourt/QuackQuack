@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using QuackQuack.Content.Shared;
+using QuackQuack.Content.Weapons;
 using UnityEngine;
 
 namespace QuackQuack.Content.Characters
@@ -10,11 +11,14 @@ namespace QuackQuack.Content.Characters
     {
         [SerializeField] private float health = 100, landSpeed = 4, waterSpeed = 6, invulnerability = 0.7f;
         [SerializeField] private QuackDefinition quack;
+        [SerializeField] private PrimaryAttackPolicyDefinition primaryAttackPolicy;
         public float Health => health;
         public float LandSpeed => landSpeed;
         public float WaterSpeed => waterSpeed;
         public float Invulnerability => invulnerability;
         public QuackDefinition Quack => quack;
+        // Optional until T017 migrates the legacy manual resolver. Existing compositions remain valid.
+        public PrimaryAttackPolicyDefinition PrimaryAttackPolicy => primaryAttackPolicy;
         public override bool IsValid(out string reason)
         {
             if (!base.IsValid(out reason)) return false;
@@ -24,6 +28,7 @@ namespace QuackQuack.Content.Characters
             else if (!IsFinite(waterSpeed) || waterSpeed <= landSpeed) reason = "Water speed must be finite and greater than land speed.";
             else if (!IsFinite(invulnerability) || invulnerability < 0) reason = "Invulnerability must be finite and non-negative.";
             else if (quack == null) reason = "A Quack definition is required.";
+            else if(primaryAttackPolicy!=null&&!primaryAttackPolicy.IsValid(out reason))return false;
             return reason == null;
         }
 

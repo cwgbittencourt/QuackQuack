@@ -19,3 +19,4 @@ MonoBehaviour:
   waterSpeed: 6
   invulnerability: 0.7
   quack: {fileID: 11400000, guid: cb4450d2dbb1f8b49846d401d522a79e, type: 2}
+  primaryAttackPolicy: {fileID: 11400000, guid: 7dfc8acfdefe3764c9ef11609cd2d30b, type: 2}
