@@ -1,7 +1,7 @@
 # Tasks: Evolução do Lago
 
 **Input**: [spec](spec.md), [plan](plan.md), [decisões](decisions.md), [pesquisa](research.md), [modelo](data-model.md), [contratos C1–C9](contracts/gameplay-contracts.md), [quickstart](quickstart.md).
-**Status**: T001–T012 concluídas; protocolo de participantes, validação e rollback, bootstrap Restore, 1.103/1.103 EditMode e 718/718 PlayMode, build IL2CPP e teste jogável Windows aprovados. T013–T107 pendentes; captura/restauração dos produtores reais e persistência completa continuam nas tasks próprias. Evidências e limites em [T012](test-report-t012.md).
+**Status**: T001–T013 concluídas. T013 é etapa vermelha prevista: 1.103 testes EditMode anteriores aprovados e 42 novos T017_PENDING, sem falhas inesperadas; produção permanece na T012. T014–T107 pendentes. Evidências e limites em [T012](test-report-t012.md) e [T013](test-report-t013.md).
 **Base**: `42117fb`; IDs locais da feature **003**. Não substituir tasks da 001/002.
 **Tests**: obrigatórios pela spec/constituição; regras, integração, player, save em novo processo, entrada física, gameplay e desempenho são evidências distintas.
 **Execution**: uma task por solicitação ou intervalo explícito; validar, registrar limitações, atualizar somente checkbox executado e fazer commit lógico. Não executar esta lista inteira automaticamente.
@@ -44,7 +44,7 @@
 **Goal:** um principal manual frontal, três usos por sequência e quatro armas no total.
 **Independent test:** nova partida, alvos frente/atrás, limite/recuperação e preenchimento/evolução dos slots nas entradas suportadas.
 
-- [ ] T013 [P] [US1] Criar `Assets/QuackQuack/Tests/EditMode/PrimaryAttackStateTests.cs`: "usesInSequence 0..3", "recoveryThreshold=0,75", lock no terceiro uso ou esgotamento, fronteiras74,99/75%, reserva alta, ticks posteriores, custo negado e recomposição de capacidade sem bypass.
+- [x] T013 [P] [US1] Criar `Assets/QuackQuack/Tests/EditMode/PrimaryAttackStateTests.cs`: "usesInSequence 0..3", "recoveryThreshold=0,75", lock no terceiro uso ou esgotamento, fronteiras74,99/75%, reserva alta, ticks posteriores, custo negado e recomposição de capacidade sem bypass.
 - [ ] T014 [P] [US1] Criar `Assets/QuackQuack/Tests/EditMode/BuildSlotPolicyTests.cs` para "AdditionalWeaponCapacity=3, PassiveCapacity=6", principal reservado, Bumerangue por escolha, evolução no mesmo slot e oferta sem saída/armas maximizadas/banidas.
 - [ ] T015 [P] [US1] Criar `Assets/QuackQuack/Tests/PlayMode/PrimaryAttackIntegrationTests.cs` cobrindo uma onda/cobrança por borda, segurar botão, setor frente/atrás, sem Quack circular/runner paralelo, efeitos migrados e evolução manual com passivas/relíquias.
 - [ ] T016 [US1] Definir e autorar dados do principal em `Assets/QuackQuack/Content/Weapons/PrimaryAttackPolicyDefinition.cs` e gerador `Assets/QuackQuack/Editor/PrimaryAttackSetup.cs`: inventário T002 vira matriz efeito-origem/destino, custo/cooldown/regen editáveis; obter revisão de valores antes de integrar, sem neutralizar a penalidade de três usos.
@@ -319,5 +319,13 @@ liberação por dono, sem simulação extra. 1.103/1.103 EditMode, 683/683 PlayM
 e fixture final32/32; build normal Windows IL2CPP validada pelo usuário e sonda
 controlada nativa aprovada, com tentativa inicial inconclusiva preservada.
 Registry/restore de sessão e save em novo processo permanecem nas tasks próprias.
-Próximo incremento sugerido: `/speckit-implement 003 T012`. Pendências de hardware/participantes/retorno Android
+T012 concluída em 29/12/2026: [protocolo e evidências](test-report-t012.md),
+registry selado, preflight/rollback e bootstrap Restore sem criação de partida
+normal; 1.103/1.103 EditMode, 718/718 PlayMode e build/teste Windows aprovados.
+Restauradores reais e persistência completa continuam nas tasks correspondentes.
+T013 concluída em 29/12/2026: [contratos e execução](test-report-t013.md), 42 casos
+compiláveis de sequência/lock75%, ticks, custo/cooldown, pausa e capacidade.
+EditMode: 1.103 anteriores aprovados e 42 T017_PENDING, sem ignorados ou falhas
+inesperadas. Produção não foi alterada e T017 não foi antecipada.
+Próximo incremento sugerido: `/speckit-implement 003 T014`. Pendências de hardware/participantes/retorno Android
 das features anteriores permanecem em suas próprias tasks.
