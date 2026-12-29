@@ -511,3 +511,27 @@ Esta integração não completa o export/restore de cada linha da fotografia T00
 nem o protocolo T012. Pausa de captura preserva oferta/recursos e relógios; load
 em novo processo, religações, contatos e propriedades específicas de produtores
 continuam seus gates. O manifesto T002 permanece um registro anterior à mudança.
+
+## 13. Acréscimo T012 — participantes e preparação Restore
+
+[SessionSnapshotRegistry](../../Assets/QuackQuack/Systems/Save/SessionSnapshotRegistry.cs)
+define participantes com ID, etapa, Export, Validate, Restore, ValidateRestored e
+Rollback. A composição sela um manifesto exato; os adapters concretos de cada
+produtor continuam nas tasks correspondentes. Exportar só pela barreira T011,
+usando envelope novo/privado e sem eventos, sorteios ou mutação do clock/fase.
+
+SessionRestoreContext possui a fotografia destacada, RunState pausado, RNGs
+importados, SimulationIdentity e pools separados. Etapas de preparação, guards e
+flag de oferta restaurada são estado operacional da transação, não comandos de
+entrada reativados. Fonte da oferta é o OpenOffer persistido: uma nova captura
+durante a pausa de uma restauração também deve manter essa oferta pendente.
+
+GameBootstrap.Restore recebe esses serviços antes de Awake e não inicia o fluxo
+NewGame. PlayerController/LakeBuildProgression/LakeRelics/RunDirector não executam
+o Start normal nessa composição. PausedReady só ocorre após preflight, aplicação
+por etapas e validação final; erro reverte participantes em ordem inversa,
+incluindo o participante parcialmente aplicado, e descarta o contexto preparado.
+
+Esse protocolo não reconstitui os estados concretos listados na fotografia T002,
+nem fornece codec, disco, composição completa de load ou aceite físico em novo
+processo. Detalhes e evidências da entrega em [T012](test-report-t012.md).

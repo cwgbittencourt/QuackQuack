@@ -105,6 +105,7 @@ namespace QuackQuack.Systems.Run
         {
             if (Ready || settings == null) yield break;
             bootstrap = GameBootstrap.Instance;
+            if(bootstrap!=null && bootstrap.Mode==BootstrapMode.Restore)yield break;
             if (bootstrap == null) { Debug.LogError("RunBootstrap is required for LakeRun.", this); yield break; }
             bootstrap.ExternalClock = true;
             LakeBuildProgression progression = null; LakeRelics loadout = null;

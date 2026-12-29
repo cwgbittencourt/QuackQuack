@@ -1,7 +1,7 @@
 # Tasks: Evolução do Lago
 
 **Input**: [spec](spec.md), [plan](plan.md), [decisões](decisions.md), [pesquisa](research.md), [modelo](data-model.md), [contratos C1–C9](contracts/gameplay-contracts.md), [quickstart](quickstart.md).
-**Status**: T001–T011 concluídas; barreira integrada, 1.103/1.103 EditMode, 683/683 PlayMode e fixture final32/32, build/teste Windows e sonda IL2CPP controlada. T012–T107 pendentes; registry, captura/restauração de produtores e persistência completa continuam nas tasks próprias.
+**Status**: T001–T012 concluídas; protocolo de participantes, validação e rollback, bootstrap Restore, 1.103/1.103 EditMode e 718/718 PlayMode, build IL2CPP e teste jogável Windows aprovados. T013–T107 pendentes; captura/restauração dos produtores reais e persistência completa continuam nas tasks próprias. Evidências e limites em [T012](test-report-t012.md).
 **Base**: `42117fb`; IDs locais da feature **003**. Não substituir tasks da 001/002.
 **Tests**: obrigatórios pela spec/constituição; regras, integração, player, save em novo processo, entrada física, gameplay e desempenho são evidências distintas.
 **Execution**: uma task por solicitação ou intervalo explícito; validar, registrar limitações, atualizar somente checkbox executado e fazer commit lógico. Não executar esta lista inteira automaticamente.
@@ -37,7 +37,7 @@
 - [x] T009 Definir DTOs puros do envelope/snapshot em `Assets/QuackQuack/Core/Run/RunSessionSnapshot.cs`, incluindo todos os estados do modelo, clocks/acumuladores e agenda, com schema e limites da T003; preservar "nenhum botão segurado ou submit pendente é reativado".
 - [x] T010 Criar `Assets/QuackQuack/Tests/PlayMode/StableCaptureBoundaryTests.cs` para corrida Update/FixedUpdate, fila de comandos, RNG/eventos/claims e pausa durante tick; capturar sem avançar simulação nem resolver oferta e sem mistura de frames.
 - [x] T011 Implementar barreira de captura estável em `Assets/QuackQuack/Systems/Run/SimulationCaptureCoordinator.cs`, coordenada com RunDirector/PlayerController: concluir produtores/etapa física corrente, congelar domínio e exportar clocks/acumuladores; regressões físicas anteriores continuam válidas, sem trocar solver/engine silenciosamente.
-- [ ] T012 Implementar protocolo/registry de participantes em `Assets/QuackQuack/Systems/Save/SessionSnapshotRegistry.cs`, com exportação sem eventos de domínio, validação prévia e modo Restore no bootstrap; ensaio de produtor fake pela T010 garante uma captura consistente e rollback antes de publicar sessão.
+- [x] T012 Implementar protocolo/registry de participantes em `Assets/QuackQuack/Systems/Save/SessionSnapshotRegistry.cs`, com exportação sem eventos de domínio, validação prévia e modo Restore no bootstrap; ensaio de produtor fake pela T010 garante uma captura consistente e rollback antes de publicar sessão.
 
 ## Phase 3: US1 — Principal e build (P1)
 

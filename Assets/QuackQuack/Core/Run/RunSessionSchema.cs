@@ -45,6 +45,13 @@ namespace QuackQuack.Core.Run
             Require(envelope!=null,"Missing envelope.");
             Require(serializedBytes>0 && serializedBytes<=MaxSerializedBytes,"Invalid serialized length.");
             Require(structuralDepth>0 && structuralDepth<=MaxStructuralDepth,"Invalid structural depth.");
+            ValidateDomain(envelope, expectedContentRevision, expectedGeneratorVersion);
+        }
+
+        /// <summary>Semantic preflight for an owned in-memory capture, before serialization.</summary>
+        public static void ValidateDomain(SaveEnvelope envelope, string expectedContentRevision, int expectedGeneratorVersion)
+        {
+            Require(envelope!=null,"Missing envelope.");
             Id(expectedContentRevision); Positive(expectedGeneratorVersion);
             Require(envelope.SchemaVersion==CurrentSchemaVersion,"Unsupported session schema.");
             Id(envelope.ContentRevision); Id(envelope.BuildVersion);

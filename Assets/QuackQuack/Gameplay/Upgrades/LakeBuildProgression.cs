@@ -40,6 +40,7 @@ namespace QuackQuack.Gameplay.Upgrades
         private IEnumerator Start()
         {
             bootstrap = GameBootstrap.Instance;
+            if(bootstrap!=null && bootstrap.Mode==BootstrapMode.Restore)yield break;
             if (player == null) player = Object.FindAnyObjectByType<PlayerController>();
             for (int i = 0; i < 120 && player != null && player.State == null; i++) yield return null;
             if (bootstrap == null || player == null || player.State == null) { enabled = false; yield break; }

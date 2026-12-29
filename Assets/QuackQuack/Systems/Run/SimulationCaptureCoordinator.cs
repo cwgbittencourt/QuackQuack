@@ -57,6 +57,8 @@ namespace QuackQuack.Systems.Run
             try{Loop.Add(this);}catch{player.UnbindCaptureCoordinator(this);throw;}
         }
 
+        internal RunState CaptureRun => run;
+
         public bool TryRequestCapture(Func<SaveEnvelope> export)
         {
             CheckThread();

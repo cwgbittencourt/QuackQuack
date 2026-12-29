@@ -14,6 +14,7 @@ using QuackQuack.Core.Shared;
 using QuackQuack.Gameplay.Player;
 using QuackQuack.Gameplay.Upgrades;
 using QuackQuack.Systems.Run;
+using QuackQuack.Systems.Save;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
@@ -381,6 +382,62 @@ namespace QuackQuack.Tests.PlayMode
                 Assert.That(body.simulated,Is.False);Assert.That(body.position,Is.EqualTo(position));Assert.That(exports,Is.Zero);
             }
             yield return Captured(false);
+        }
+
+        [UnityTest] public IEnumerator RegistryCaptureWaitsForFakeProducerTailWithoutDrawingOrPublishing()
+        {
+            var registry=new SessionSnapshotRegistry(bootstrap.Events);
+            var participant=new RegistryProbe();registry.Register(participant);registry.Seal("fake-registry");
+            participant.OnExport=state=>
+            {
+                Assert.That(producer.Busy,Is.False);Assert.That(registry.IsBusy,Is.True);
+                Assert.That(state.Result.Statistics.ExperienceEarned,Is.EqualTo(2));
+                Assert.That(state.PendingCommands.Length,Is.EqualTo(2));
+            };
+            using(coordinator.Enter("fake-registry-tail"))
+            {
+                producer.Begin();producer.Step(0.02,1);producer.Commands.Add(1);
+                Assert.That(registry.TryCapture((SimulationCaptureCoordinator)coordinator.Instance,bootstrap.RandomStreams,Export,Revision,1),Is.True);
+                producer.Step(0.01,2);producer.Commands.Add(2);
+                yield return null;Assert.That(participant.Exports,Is.Zero);producer.End();
+            }
+            var before=bootstrap.RandomStreams.ExportStates();yield return Captured(false);
+            Assert.That(participant.Exports,Is.EqualTo(1));Assert.That(participant.Validations,Is.EqualTo(1));
+            Assert.That(registry.IsBusy,Is.False);Assert.That(registry.LastFailure,Is.Null);
+            Assert.That(coordinator.Snapshot.Payload.ProducerClocks[0].Tick,Is.EqualTo(2));
+            AssertRandom(before,bootstrap.RandomStreams.ExportStates());
+        }
+
+        private static readonly string[] InvalidRegistryActions={"event","random","clock","validation"};
+        [UnityTest] public IEnumerator RegistryFailedExportKeepsThePreviousSnapshot([ValueSource(nameof(InvalidRegistryActions))] string action)
+        {
+            Assert.That(Request(),Is.True);yield return Captured();var previous=coordinator.Snapshot;
+            Assert.That(coordinator.Release(),Is.True);
+            var registry=new SessionSnapshotRegistry(bootstrap.Events);var participant=new RegistryProbe();registry.Register(participant);registry.Seal("fake-registry");
+            int published=0;Action<CombatEvent> listener=_=>published++;bootstrap.Events.Combat+=listener;
+            participant.OnExport=state=>
+            {
+                if(action=="event")bootstrap.Events.Publish(default(CombatEvent));
+                else if(action=="random")bootstrap.RandomStreams.Spawn.NextInt(2);
+                else if(action=="clock")run.Advance(1);
+                else state.Player.Health=-1;
+            };
+            var before=bootstrap.RandomStreams.ExportStates();double elapsed=run.ElapsedSeconds;
+            Assert.That(registry.TryCapture((SimulationCaptureCoordinator)coordinator.Instance,bootstrap.RandomStreams,Export,Revision,1),Is.True);
+            for(int i=0;i<24&&coordinator.Pending;i++)yield return null;
+            Assert.That(coordinator.Pending,Is.False);Assert.That(coordinator.Frozen,Is.True);Assert.That(registry.LastFailure,Is.Not.Null);
+            Assert.That(coordinator.Failure,Is.SameAs(registry.LastFailure));Assert.That(coordinator.Snapshot,Is.SameAs(previous));
+            Assert.That(published,Is.Zero);Assert.That(run.ElapsedSeconds,Is.EqualTo(elapsed));AssertRandom(before,bootstrap.RandomStreams.ExportStates());
+            bootstrap.Events.Combat-=listener;
+        }
+
+        private sealed class RegistryProbe : ISessionSnapshotParticipant
+        {
+            public string ParticipantId=>"fake-registry";public SessionRestoreStage RestoreStage=>SessionRestoreStage.TimelineAndUI;
+            public int Exports,Validations;public Action<RunSessionSnapshot> OnExport;
+            public void Export(RunSessionSnapshot state){Exports++;OnExport?.Invoke(state);}
+            public void Validate(RunSessionSnapshot state){Validations++;}
+            public void Restore(SessionRestoreContext context){}public void ValidateRestored(SessionRestoreContext context){}public void Rollback(SessionRestoreContext context){}
         }
 
         private bool Request(Func<SaveEnvelope> export=null)

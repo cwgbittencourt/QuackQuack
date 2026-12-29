@@ -90,6 +90,7 @@ namespace QuackQuack.Gameplay.Player
         {
             if (State != null) return;
             var bootstrap = GameBootstrap.Instance;
+            if(bootstrap!=null && bootstrap.Mode==BootstrapMode.Restore)return;
             if (bootstrap == null) { Debug.LogError("PlayerController requires run services.", this); enabled = false; return; }
             ownedInput = new UnifiedPlayerInput();
             Initialize(definition, ownedInput, bootstrap.Run, bootstrap.Events);

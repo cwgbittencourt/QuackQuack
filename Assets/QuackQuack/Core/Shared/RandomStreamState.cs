@@ -42,6 +42,7 @@ namespace QuackQuack.Core.Shared
         public const string CurrentAlgorithmId = "qq-xorshift32";
         public const int CurrentAlgorithmVersion = 1;
         private uint state;
+        private int guards;
         public string StreamId { get; }
         public long DrawCount { get; private set; }
 
@@ -82,6 +83,7 @@ namespace QuackQuack.Core.Shared
 
         public uint NextUInt32()
         {
+            CheckConsumption();
             long nextCount = checked(DrawCount + 1);
             state = Step(state); DrawCount = nextCount;
             return state;
@@ -91,6 +93,7 @@ namespace QuackQuack.Core.Shared
 
         public int NextInt(int exclusiveMax)
         {
+            CheckConsumption();
             if (exclusiveMax <= 0) throw new ArgumentOutOfRangeException(nameof(exclusiveMax));
             uint bound = (uint)exclusiveMax;
             // The nonzero xorshift word has uint.MaxValue possible values.
@@ -104,6 +107,15 @@ namespace QuackQuack.Core.Shared
             } while (value >= limit);
             state = nextState; DrawCount = nextCount;
             return (int)(value % bound);
+        }
+
+        public IDisposable PreventConsumption() { guards++; return new Guard(this); }
+        private void CheckConsumption() { if(guards!=0)throw new InvalidOperationException("Snapshot callbacks cannot consume random state."); }
+        private sealed class Guard : IDisposable
+        {
+            private RandomStream owner;
+            public Guard(RandomStream owner){this.owner=owner;}
+            public void Dispose(){if(owner==null)return;owner.guards--;owner=null;}
         }
 
         private static uint Step(uint value)
@@ -140,6 +152,18 @@ namespace QuackQuack.Core.Shared
         }
 
         private SimulationRandomStreams(RandomStream[] restored) { streams = restored; }
+
+        public IDisposable PreventConsumption() => new Guards(streams);
+        private sealed class Guards : IDisposable
+        {
+            private readonly IDisposable[] tokens;
+            public Guards(RandomStream[] streams)
+            {
+                tokens=new IDisposable[streams.Length];
+                for(int i=0;i<tokens.Length;i++)tokens[i]=streams[i].PreventConsumption();
+            }
+            public void Dispose(){foreach(var token in tokens)token.Dispose();}
+        }
 
         public RandomStreamState[] ExportStates()
         {

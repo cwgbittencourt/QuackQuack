@@ -22,6 +22,7 @@ namespace QuackQuack.Gameplay.Upgrades
         public bool Ready { get; private set; }
         private IEnumerator Start()
         {
+            if(GameBootstrap.Instance!=null && GameBootstrap.Instance.Mode==BootstrapMode.Restore)yield break;
             progression = Object.FindAnyObjectByType<LakeBuildProgression>();
             player = Object.FindAnyObjectByType<PlayerController>();
             while (progression != null && !progression.Ready) yield return null;
