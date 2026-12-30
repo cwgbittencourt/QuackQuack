@@ -1,11 +1,32 @@
-# T016 — Revisão do perfil e matriz de migração do principal
+# Revisão do perfil e matriz de migração do principal
+
+## Perfil vigente — correção de intenção na T017
+
+O playtest Windows da primeira T017 levou o usuário a corrigir a regra:
+**somente esgotamento penaliza**, sem limite obrigatório de três usos. Escolha
+explícita: **40 unidades fixas**, equivalentes a 40% da capacidade base 100;
+Pulmão mantém seu aumento de capacidade e permite mais usos. Terceiro/quarto
+ou mais ataques com reserva positiva não bloqueiam. Ataque aceito com reserva
+positiva insuficiente paga os 40 inteiros e mantém o saldo negativo. Recuperação
+compensa esse saldo e libera apenas a 75% do máximo efetivo, em tick posterior.
+Exemplo sem recuperação: capacidade 100 → 60 → 20 → -20/bloqueio; capacidade
+140 → 100 → 60 → 20 → -20/bloqueio. Com recuperação suficiente o quarto pode
+terminar positivo. Cooldown 0,3 s, recuperação 12/24, dano/alcance/cone, buffs,
+reflexão e evolução da matriz abaixo permanecem iguais.
+
+O envelope revisado separa triplas rápidas que esgotam das que não esgotam;
+não considera recuperação suficiente um bypass inválido. Saldo negativo e
+contador diagnóstico acima de três são estados válidos no schema, sem implementar
+os adapters de captura/restauração da T021. Evidências em [T017](test-report-t017.md).
+
+## Histórico T016 — custo/limite abaixo substituídos pela correção T017
 
 29/12/2026, base `587bb76`. **Perfil e matriz aprovados pelo usuário em 29/12/2026**:
 “Aprovar perfil e matriz da revisão”. Aprovação recebida antes de vincular o asset.
 Fonte: inventário T002, D1, C1 e dados atuais. Esta revisão não aprova gameplay ou
 desempenho e não implementa a T017. A T016 exige revisão dos valores antes de integrar.
 
-## Perfil aprovado
+### Perfil inicialmente aprovado (histórico)
 
 | Parâmetro | Atual | Proposta para o principal/evolução |
 |---|---|---|

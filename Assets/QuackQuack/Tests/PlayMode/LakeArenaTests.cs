@@ -44,7 +44,8 @@ namespace QuackQuack.Tests.PlayMode
             foreach (var target in targets)
                 if (target.gameObject.layer == 9 && !target.IsProjectile) { enemy = target; break; }
             Assert.That(enemy, Is.Not.Null);
-            body.position = (Vector2)enemy.transform.position + Vector2.down * 1.5f;
+            // The primary now hits the forward sector; its initial facing is right.
+            body.position = (Vector2)enemy.transform.position + Vector2.left * 1.5f;
             Physics2D.SyncTransforms();
             Assert.That(player.ActivateQuack(), Is.True);
             Assert.That(enemy.Health, Is.LessThan(20));

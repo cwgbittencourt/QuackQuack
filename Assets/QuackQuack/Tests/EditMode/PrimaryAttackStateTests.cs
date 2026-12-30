@@ -20,26 +20,45 @@ namespace QuackQuack.Tests.EditMode
             Assert.That(ContractType().Assembly,Is.SameAs(typeof(BreathSystem).Assembly));
         }
 
-        [TestCase(0)] [TestCase(-1)]
-        public void RejectsNonpositiveSequenceLimit(int maximum)
-        {Assert.Throws<ArgumentOutOfRangeException>(()=>New(maximum,0.75f));}
+        [TestCase(4)] [TestCase(10)]
+        public void RecoveryBetweenUsesPermitsAnyNumberWithoutAnArtificialLimit(int uses)
+        {
+            var state=New();var breath=Breath();
+            for(int i=1;i<=uses;i++)
+            {
+                breath.RecoverAtRate(4,10);state.Advance(breath,4,i,true);
+                Assert.That(state.Use(breath,40,0.3,i),Is.True);
+                Assert.That(breath.Current,Is.EqualTo(60));Assert.That(state.Locked,Is.False);
+            }
+        }
 
         [TestCase(0f)] [TestCase(-0.01f)] [TestCase(1.01f)]
         [TestCase(float.NaN)] [TestCase(float.PositiveInfinity)] [TestCase(float.NegativeInfinity)]
         public void RejectsInvalidRecoveryThreshold(float threshold)
-        {Assert.Throws<ArgumentOutOfRangeException>(()=>New(3,threshold));}
+        {Assert.Throws<ArgumentOutOfRangeException>(()=>New(threshold));}
 
-        [Test] public void FirstSecondAndThirdUseConsumeExactlyOnceAndLockAtThree()
+        [Test] public void ThreeRapidUsesPayFortyEachAndLockOnlyWhenTheReserveIsDepleted()
         {
             var state=New();var breath=Breath();
             for(int use=1;use<=3;use++)
             {
-                Assert.That(state.Use(breath,10,0,use),Is.True);
-                Assert.That(state.Uses,Is.EqualTo(use));Assert.That(breath.Current,Is.EqualTo(100-10*use));
+                Assert.That(state.Use(breath,40,0,use),Is.True);
+                Assert.That(state.Uses,Is.EqualTo(use));Assert.That(breath.Current,Is.EqualTo(100-40*use));
                 Assert.That(state.Locked,Is.EqualTo(use==3));
             }
             Assert.That(state.Use(breath,10,0,3),Is.False);
-            Assert.That(state.Uses,Is.EqualTo(3));Assert.That(breath.Current,Is.EqualTo(70));
+            Assert.That(state.Uses,Is.EqualTo(3));Assert.That(breath.Current,Is.EqualTo(-20));
+        }
+
+        [Test] public void RecoveryRepaysNegativeBreathBeforeTheBarFillsAndUnlocksAtSeventyFive()
+        {
+            var state=New();var breath=Breath();LockThree(state,breath);
+            breath.RecoverAtRate(1,10);state.Advance(breath,1,4,true);
+            Assert.That(breath.Current,Is.EqualTo(-10));Assert.That(state.Locked,Is.True);
+            breath.RecoverAtRate(1,10);state.Advance(breath,1,5,true);
+            Assert.That(breath.Current,Is.Zero);Assert.That(state.Locked,Is.True);
+            breath.RecoverAtRate(7.49f,10);state.Advance(breath,7.49,6,true);Assert.That(state.Locked,Is.True);
+            breath.RecoverAtRate(0.02f,10);state.Advance(breath,0.02,7,true);Assert.That(state.Locked,Is.False);
         }
 
         [TestCase(100f)] [TestCase(60f)]
@@ -48,7 +67,7 @@ namespace QuackQuack.Tests.EditMode
             var state=New();var breath=Breath();
             Assert.That(state.Use(breath,cost,0,1),Is.True);
             if(cost<100)Assert.That(state.Use(breath,cost,0,2),Is.True);
-            Assert.That(breath.Current,Is.Zero);Assert.That(state.Locked,Is.True);
+            Assert.That(breath.Current,Is.EqualTo(cost==100?0:-20));Assert.That(state.Locked,Is.True);
             int uses=cost==100?1:2;Assert.That(state.Uses,Is.EqualTo(uses));
             Assert.That(state.Use(breath,cost,0,3),Is.False);Assert.That(state.Uses,Is.EqualTo(uses));
         }
@@ -75,14 +94,14 @@ namespace QuackQuack.Tests.EditMode
             state.Advance(breath,0.01,4,true);Assert.That(state.Locked,Is.False);Assert.That(state.Uses,Is.Zero);
         }
 
-        [Test] public void ThirdUseLocksEvenWithReserveAlreadyAboveSeventyFivePercent()
+        [Test] public void ThirdAndFourthUsesDoNotLockWhenBreathRemainsPositive()
         {
             var state=New();var breath=Breath();
             for(int i=1;i<=3;i++)Assert.That(state.Use(breath,1,0,i),Is.True);
-            Assert.That(breath.Current,Is.EqualTo(97));Assert.That(state.Locked,Is.True);
-            state.Advance(breath,0.1,3,true);Assert.That(state.Locked,Is.True);
-            Assert.That(state.Use(breath,1,0,3),Is.False);Assert.That(state.Uses,Is.EqualTo(3));
-            state.Advance(breath,0.01,4,true);Assert.That(state.Locked,Is.False);Assert.That(state.Uses,Is.Zero);
+            Assert.That(breath.Current,Is.EqualTo(97));Assert.That(state.Locked,Is.False);
+            state.Advance(breath,0.1,3,true);
+            Assert.That(state.Use(breath,1,0,3),Is.True);Assert.That(state.Uses,Is.EqualTo(4));
+            Assert.That(breath.Current,Is.EqualTo(96));Assert.That(state.Locked,Is.False);
         }
 
         [TestCase(1)] [TestCase(2)]
@@ -93,7 +112,7 @@ namespace QuackQuack.Tests.EditMode
             SetReserve(breath,100);state.Advance(breath,1,accepted+1,true);
             Assert.That(state.Uses,Is.EqualTo(accepted));Assert.That(state.Locked,Is.False);
             for(int i=accepted+1;i<=3;i++)Assert.That(state.Use(breath,10,0,i+1),Is.True);
-            Assert.That(state.Locked,Is.True);Assert.That(state.Uses,Is.EqualTo(3));
+            Assert.That(state.Locked,Is.False);Assert.That(state.Uses,Is.EqualTo(3));
         }
 
         [Test] public void UnlockStartsANewSequenceInsteadOfPermanentlyRejectingTheFourthUse()
@@ -103,7 +122,7 @@ namespace QuackQuack.Tests.EditMode
             Assert.That(state.Use(breath,10,0,4),Is.True);Assert.That(state.Uses,Is.EqualTo(1));
             Assert.That(state.Locked,Is.False);Assert.That(breath.Current,Is.EqualTo(65));
             Assert.That(state.Use(breath,10,0,5),Is.True);Assert.That(state.Use(breath,10,0,6),Is.True);
-            Assert.That(state.Locked,Is.True);Assert.That(state.Uses,Is.EqualTo(3));
+            Assert.That(state.Locked,Is.False);Assert.That(state.Uses,Is.EqualTo(3));
         }
 
         [Test] public void PauseCannotAdvanceCooldownOrUnlockEvenWithFullReserve()
@@ -112,7 +131,7 @@ namespace QuackQuack.Tests.EditMode
             Assert.That(state.Use(breath,10,2,1),Is.True);state.Advance(breath,100,1,false);
             Assert.That(state.Cooldown,Is.EqualTo(2));Assert.That(state.Tick,Is.EqualTo(1));
             state.Advance(breath,2,2,true);Assert.That(state.Use(breath,10,0,2),Is.True);
-            Assert.That(state.Use(breath,10,0,3),Is.True);SetReserve(breath,100);
+            Assert.That(state.Use(breath,100,0,3),Is.True);SetReserve(breath,100);
             state.Advance(breath,100,3,false);Assert.That(state.Locked,Is.True);Assert.That(state.Uses,Is.EqualTo(3));
             state.Advance(breath,0.01,4,true);Assert.That(state.Locked,Is.False);Assert.That(state.Uses,Is.Zero);
         }
@@ -145,7 +164,7 @@ namespace QuackQuack.Tests.EditMode
         [Test] public void CapacityIncreaseUsesTheNewRecoveryThresholdAndDoesNotRefill()
         {
             var state=New();var breath=Breath();LockThree(state,breath);breath.SetCapacity(200);
-            Assert.That(breath.Current,Is.EqualTo(70));Assert.That(state.Uses,Is.EqualTo(3));Assert.That(state.Locked,Is.True);
+            Assert.That(breath.Current,Is.EqualTo(-20));Assert.That(state.Uses,Is.EqualTo(3));Assert.That(state.Locked,Is.True);
             SetReserve(breath,75);state.Advance(breath,0.01,4,true);Assert.That(state.Locked,Is.True);
             SetReserve(breath,149.98f);state.Advance(breath,0.01,5,true);Assert.That(state.Locked,Is.True);
             SetReserve(breath,150);state.Advance(breath,0.01,6,true);Assert.That(state.Locked,Is.False);Assert.That(state.Uses,Is.Zero);
@@ -153,7 +172,7 @@ namespace QuackQuack.Tests.EditMode
 
         [Test] public void CapacityShrinkCannotClearLockDuringRecompositionOrOnTheSameTick()
         {
-            var state=New();var breath=Breath();LockThree(state,breath);breath.SetCapacity(50);
+            var state=New();var breath=Breath();LockThree(state,breath);SetReserve(breath,100);breath.SetCapacity(50);
             Assert.That(breath.Current,Is.EqualTo(50));Assert.That(state.Locked,Is.True);Assert.That(state.Uses,Is.EqualTo(3));
             state.Advance(breath,1,3,true);Assert.That(state.Use(breath,10,0,3),Is.False);
             Assert.That(state.Locked,Is.True);Assert.That(state.Uses,Is.EqualTo(3));
@@ -182,11 +201,11 @@ namespace QuackQuack.Tests.EditMode
             var state=New();var breath=Breath();
             for(int i=1;i<=3;i++)
             {
-                Assert.That(state.Use(breath,10,0.5,i),Is.True);
+                Assert.That(state.Use(breath,40,0.5,i),Is.True);
                 if(i<3)state.Advance(breath,0.5,i+1,true);
             }
             state.Advance(breath,100,4,true);Assert.That(state.Cooldown,Is.Zero);
-            Assert.That(state.Locked,Is.True);Assert.That(state.Use(breath,10,0.5,4),Is.False);Assert.That(breath.Current,Is.EqualTo(70));
+            Assert.That(state.Locked,Is.True);Assert.That(state.Use(breath,10,0.5,4),Is.False);Assert.That(breath.Current,Is.EqualTo(-20));
         }
 
         private static BreathSystem Breath(float capacity=100)=>new BreathSystem(capacity,10,20);
@@ -197,12 +216,12 @@ namespace QuackQuack.Tests.EditMode
             Assert.That(breath.Current,Is.EqualTo(reserve).Within(0.00001f));
         }
         private static void LockThree(Contract state,BreathSystem breath)
-        {for(int tick=1;tick<=3;tick++)Assert.That(state.Use(breath,breath.Capacity*0.1f,0,tick),Is.True);Assert.That(state.Locked,Is.True);}
-        private static Contract New(int maximumUses=3,float recoveryThreshold=0.75f)
+        {for(int tick=1;tick<=3;tick++)Assert.That(state.Use(breath,breath.Capacity*0.4f,0,tick),Is.True);Assert.That(state.Locked,Is.True);}
+        private static Contract New(float recoveryThreshold=0.75f)
         {
-            var constructor=ContractType().GetConstructor(new[]{typeof(int),typeof(float)});
-            Assert.That(constructor,Is.Not.Null,"T017_CONTRACT: PrimaryAttackState(int maximumUses, float recoveryThreshold).");
-            return new Contract(Unwrap(()=>constructor.Invoke(new object[]{maximumUses,recoveryThreshold})));
+            var constructor=ContractType().GetConstructor(new[]{typeof(float)});
+            Assert.That(constructor,Is.Not.Null,"T017_CONTRACT: PrimaryAttackState(float recoveryThreshold).");
+            return new Contract(Unwrap(()=>constructor.Invoke(new object[]{recoveryThreshold})));
         }
         private static Type ContractType()
         {

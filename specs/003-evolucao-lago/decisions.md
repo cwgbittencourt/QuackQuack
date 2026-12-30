@@ -7,9 +7,13 @@ SHA-256 da fonte:
 
 ## Aprovações explícitas do usuário
 
-**D1 — principal manual e sequência:** proposta aprovada de Quack frontal manual,
-três usos por sequência, bloqueio após terceiro uso **ou** esgotamento até recuperar
-75% de Fôlego; ao desbloquear, reiniciar contagem. Mantém botão/tecla comum de Quack.
+**D1 — principal manual e esgotamento (revisada durante T017):** Quack frontal
+manual, custo fixo **40 unidades** (40% da capacidade base 100), sem limite de
+três usos. Somente reserva <=0 após o consumo bloqueia até recuperar 75% do máximo
+efetivo, em tick posterior. O ataque com reserva positiva insuficiente paga o
+custo inteiro e pode deixar saldo negativo; a recuperação compensa esse saldo.
+Intervalos suficientes e Pulmão podem permitir o terceiro, quarto ou mais usos
+sem bloqueio. Ao desbloquear, zerar contador diagnóstico. Mantém botão/tecla comum.
 Não existe Quack circular paralelo nem disparo automático do principal/evolução.
 
 **D2 — duração e mundo:** proposta aprovada de geração contínua do Lago durante
@@ -46,10 +50,10 @@ spec/contratos antes da task afetada.
 ## Gates de autoria/validação por lote
 
 - Custo/cooldown/regen e recuperação devem ser autorados e comparados com os
-  efeitos existentes. Perfil não pode permitir burlar limite por recuperação no
-  mesmo tick; testar capacidade modificada e o caso de chegar ao terceiro uso com
-  reserva alta. Nenhum novo custo foi aprovado no planejamento; o gate de revisão
-  foi atendido posteriormente na T016, conforme registro abaixo.
+  efeitos existentes. Não liberar esgotamento no mesmo tick; testar capacidade
+  modificada, recuperação de saldo negativo e terceiro/quarto com reserva positiva
+  sem bloqueio artificial. O perfil inicial T016 foi revisto explicitamente durante
+  o playtest T017, conforme registro abaixo.
 - Cura comum precisa ficar menos abundante em playtest, com percentual definido
   na task de balanceamento. Baseline atual 10%/cura15%; miniboss50% e chefe sem
   XP/cura preservados até pedido contrário. Não adotar 5% ou novo dobro do Sabão
@@ -67,7 +71,7 @@ spec/contratos antes da task afetada.
 Nenhum gate acima foi encerrado por autoria deste plano. São dependências locais
 antes de integrar valores/assets, não clarificações arquiteturais omitidas.
 
-## Revisão de implementação T016 — 29/12/2026
+## Histórico de implementação T016 — 29/12/2026 (custo/limite substituídos na T017)
 
 Após geração/validação do candidato isolado, o usuário respondeu **“Aprovar perfil
 e matriz da revisão”**. Revisão recebida antes do vínculo ao personagem. Aprova-se
@@ -83,3 +87,14 @@ continua na T017; o Quack legado ainda usa os dados antigos até essa migração
 Esta revisão encerra o gate de autoria de valores/matriz da T016. Não aprova
 gameplay, arte/áudio, desempenho ou outras tarefas de balanceamento. Evidências
 e limites em [relatório T016](test-report-t016.md).
+
+## Correção de intenção do usuário na T017
+
+Após jogar o player inicial, o usuário esclareceu que a penalidade dos três
+Quacks deve resultar apenas do esgotamento: se houver recuperação suficiente,
+o terceiro não penaliza. Pediu aproximadamente 40% de custo e escolheu
+explicitamente **“40 unidades fixas (40% da capacidade base)”**, preservando o
+benefício de Pulmão. Essa instrução substitui o limite obrigatório de três e o
+custo 50 anteriores, sem mudar dano, cooldown, recuperação, setor ou evolução.
+O saldo negativo descrito é retido internamente; a barra permanece vazia até
+voltar a valores positivos, e o desbloqueio exige 75% do máximo efetivo.

@@ -114,8 +114,10 @@ namespace QuackQuack.Systems.Upgrades
             if (definition == null) throw new ArgumentNullException(nameof(definition));
             RefreshPassiveBonuses();
             var quack = definition.Quack;
+            var policy=definition.PrimaryAttackPolicy;
             return EffectiveAttributes.ResolvePlayer(terrain == TerrainType.Water ? definition.WaterSpeed : definition.LandSpeed,
-                quack.Capacity, terrain == TerrainType.Water ? quack.WaterRecovery : quack.LandRecovery,
+                policy!=null?policy.Capacity:quack.Capacity,
+                terrain==TerrainType.Water?(policy!=null?policy.WaterRecovery:quack.WaterRecovery):(policy!=null?policy.LandRecovery:quack.LandRecovery),
                 passiveBonuses, relics, terrain);
         }
 

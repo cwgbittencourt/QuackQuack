@@ -61,9 +61,9 @@ namespace QuackQuack.Editor
             var data=new SerializedObject(policy);
             data.FindProperty("id").stringValue="primary-quack-policy";data.FindProperty("displayName").stringValue="Principal manual do Pato";
             data.FindProperty("weapon").objectReferenceValue=source;data.FindProperty("evolutionWeapon").objectReferenceValue=recipe.ResultWeapon;
-            Set(data,"capacity",100);Set(data,"cost",50);Set(data,"cooldown",0.3f);Set(data,"landRecovery",12);Set(data,"waterRecovery",24);
+            Set(data,"capacity",100);Set(data,"cost",40);Set(data,"cooldown",0.3f);Set(data,"landRecovery",12);Set(data,"waterRecovery",24);
             Set(data,"push",2);Set(data,"interruption",0.6f);Set(data,"fullMultiplier",2);Set(data,"reflectionSpeed",7);
-            data.FindProperty("maximumUses").intValue=3;Set(data,"recoveryThreshold",0.75f);data.ApplyModifiedPropertiesWithoutUndo();
+            Set(data,"recoveryThreshold",0.75f);data.ApplyModifiedPropertiesWithoutUndo();
             if(!policy.IsValid(out var reason))throw new InvalidOperationException(reason);
         }
 
@@ -90,7 +90,8 @@ namespace QuackQuack.Editor
         {
             public int Cases,UnsafeCases,Loadouts;
             public float MaximumCapacity,MaximumRecovery,SlowestCooldown;
-            public double MinimumRecoveryAfterFullThird=double.PositiveInfinity,MinimumExtraRecoveryAfterCooldown=double.PositiveInfinity;
+            public double MinimumRecoveryAfterDepletion=double.PositiveInfinity,MinimumExtraRecoveryAfterCooldown=double.PositiveInfinity;
+            public int DepletingRapidTriples,NonDepletingRapidTriples;
             public string WorstCase;
         }
         public static BalanceReport Analyze(PrimaryAttackPolicyDefinition policy,PrototypeBuildCatalog catalog,PrototypeRelicCatalog relicCatalog)
@@ -115,11 +116,14 @@ namespace QuackQuack.Editor
                     float cap=policy.Capacity*(1+capacity.GetModifier(c));
                     float rate=(terrain==TerrainType.Water?policy.WaterRecovery:policy.LandRecovery)*(1+recovery.GetModifier(r))*(1+loadout.GetBonus(RelicAttribute.BreathRecovery,terrain));
                     float interval=policy.Cooldown/(1+speed.GetModifier(a))/(1+loadout.GetBonus(RelicAttribute.AttackSpeed,terrain));
-                    double gap=(double)cap*policy.RecoveryThreshold-Math.Max(0,(double)cap-policy.Cost);
+                    double reserve=cap;
+                    for(int use=0;use<3;use++){if(use>0)reserve=Math.Min(cap,reserve+rate*interval);reserve-=policy.Cost;}
+                    if(reserve<=0)result.DepletingRapidTriples++;else result.NonDepletingRapidTriples++;
+                    double gap=(double)cap*policy.RecoveryThreshold;
                     double seconds=gap<=0?0:rate==0?double.PositiveInfinity:gap/rate;
                     double extra=seconds-interval;result.Cases++;
                     result.MaximumCapacity=Math.Max(result.MaximumCapacity,cap);result.MaximumRecovery=Math.Max(result.MaximumRecovery,rate);result.SlowestCooldown=Math.Max(result.SlowestCooldown,interval);
-                    result.MinimumRecoveryAfterFullThird=Math.Min(result.MinimumRecoveryAfterFullThird,seconds);
+                    result.MinimumRecoveryAfterDepletion=Math.Min(result.MinimumRecoveryAfterDepletion,seconds);
                     if(extra<result.MinimumExtraRecoveryAfterCooldown){result.MinimumExtraRecoveryAfterCooldown=extra;result.WorstCase="capacity="+c+" recovery="+r+" speed="+a+" terrain="+terrain+" relicMask="+mask;}
                     if(extra<=ReferenceStep)result.UnsafeCases++;
                 }

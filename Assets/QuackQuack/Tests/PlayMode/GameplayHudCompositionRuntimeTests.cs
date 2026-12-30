@@ -58,6 +58,35 @@ namespace QuackQuack.Tests.PlayMode
             Assert.That(hints.IsVisible, Is.False); composition.enabled = false; composition.enabled = true; yield return null;
             Assert.That(hints.IsVisible, Is.False); Assert.That(hud.GetComponentsInChildren<RectTransform>(true).Length, Is.EqualTo(count));
         }
+        [UnityTest] public IEnumerator RejectedExhaustedQuackFlashesTheEmptyBreathTrackAndRestoresItsColors()
+        {
+            yield return Load("RunBootstrap");var player=Field<PlayerController>(composition,"player");
+            for(int use=0;use<3;use++)
+            {
+                while(!player.QuackReady)yield return new WaitForFixedUpdate();
+                Assert.That(player.ActivateQuack(),Is.True);
+            }
+            Assert.That(player.PrimaryAttack.RecoveryLocked,Is.True);
+            hud.Render(player.Snapshot());
+            var fill=Field<Image>(hud,"breathFill");var track=fill.transform.parent.GetComponent<Image>();
+            var icon=Field<ResourceIconGraphic>(hud,"breathIcon");
+            Color original=track.color;int children=hud.GetComponentsInChildren<RectTransform>(true).Length;
+            Assert.That(fill.fillAmount,Is.Zero);
+            float before=player.State.Breath.Current;
+            Assert.That(player.ActivateQuack(),Is.False);hud.Render(player.Snapshot());
+            Assert.That(track.color.r,Is.GreaterThan(.9f));Assert.That(track.color.g,Is.LessThan(.2f));
+            Assert.That(icon.color.g,Is.LessThan(.2f));Assert.That(fill.fillAmount,Is.Zero);
+            Assert.That(player.State.Breath.Current,Is.EqualTo(before));
+            yield return new WaitForSecondsRealtime(.35f);hud.Render(player.Snapshot());
+            Assert.That(track.color,Is.EqualTo(original));
+            Assert.That(hud.GetComponentsInChildren<RectTransform>(true).Length,Is.EqualTo(children));
+            Assert.That(player.ActivateQuack(),Is.False);hud.Render(player.Snapshot());
+            Assert.That(track.color.g,Is.LessThan(.2f));
+            composition.enabled=false;Assert.That(track.color,Is.EqualTo(original));
+            Assert.That(player.ActivateQuack(),Is.False);hud.Render(player.Snapshot());
+            Assert.That(track.color,Is.EqualTo(original),"An unbound HUD must not receive stale subscriptions.");
+        }
+
         [UnityTest] public IEnumerator AuthoredSpecialViewReceivesDirectorBossHealthAndTerminalCleanup()
         {
             yield return Load("RunBootstrap"); var run = GameBootstrap.Instance.Run;

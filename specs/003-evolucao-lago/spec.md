@@ -3,7 +3,7 @@
 **Feature Directory**: `specs/003-evolucao-lago`
 **Branch Git**: `main` — nome da feature não altera a branch.
 **Created**: 21/12/2026
-**Status**: Especificação para planejamento; D1–D3 resolvidas. Sem implementação iniciada.
+**Status**: D1–D3 resolvidas; D1 revisada pelo usuário durante T017 para bloqueio só por esgotamento. Execução incremental e evidências em [tasks.md](tasks.md).
 **Input**: `C:/Users/lucas/Desktop/Melhorias2.md`, organizado como uma melhoria
 integrada de balanceamento, combate, exploração, interface e identidade audiovisual.
 
@@ -20,14 +20,17 @@ três armas adicionais, para que posicionamento e uso do ataque sejam decisões.
 
 **Why this priority:** define o combate e a dificuldade usados pelos demais sistemas.
 **Independent Test:** iniciar uma partida, atacar alvos à frente/atrás, completar
-três usos, recuperar Fôlego e preencher slots durante subidas de nível.
+três/quatro usos com e sem esgotamento, recuperar Fôlego e preencher slots durante subidas de nível.
 **Acceptance Scenarios:**
 
 1. **Given** uma nova partida, **When** o Pato surge, **Then** somente Quack frontal
    está equipado, é manual e não há Bumerangue nem Quack circular independente.
-2. **Given** sequência de três usos ou esgotamento, **When** tenta atacar novamente,
+2. **Given** Fôlego esgotado por consumo fixo de 40, **When** tenta atacar novamente,
    **Then** o principal fica bloqueado até a recuperação de 75% da capacidade efetiva,
-   quando a contagem reinicia; manter botão não gera ativações extras.
+   quando a contagem diagnóstica reinicia; saldo negativo é compensado pela recuperação.
+   Terceiro, quarto ou mais usos com reserva positiva não bloqueiam; manter botão não gera ativações extras.
+   Nova tentativa durante o bloqueio faz a barra de Fôlego piscar em vermelho,
+   inclusive vazia, sem consumir ou disparar ataque.
 3. **Given** principal + três armas adicionais, **When** recebe ofertas,
    **Then** não há novas armas diferentes; upgrades/evoluções elegíveis permanecem.
 4. **Given** evolução do principal, **When** a obtém, **Then** continua manual,
@@ -181,7 +184,7 @@ pausa/retomada e reinício, com volumes alterados e versão conhecida.
 | ID | Obrigação |
 |---|---|
 | FR-001 | Principal manual Quack frontal único; transferir efeitos elegíveis uma vez, restringir empurrão/reflexão/interrupção ao setor; preservar evolução manual |
-| FR-002 | Três usos por sequência; terceiro ou esgotamento bloqueia até recuperação >=75% do máximo efetivo e reinicia a contagem; mesma regra em toda entrada |
+| FR-002 | Custo fixo 40; somente esgotamento bloqueia até recuperação >=75% do máximo efetivo, preservando saldo negativo; terceiro/quarto com reserva positiva não bloqueiam; mesma regra em toda entrada |
 | FR-003 | Só principal inicial; Bumerangue por escolha; quatro slots de armas no total, seis de passivas; evolução substitui origem, ofertas respeitam capacidades separadas |
 | FR-004 | Usar arcos sem funil, inimigos visualmente em pé, atores acima de XP/cura física/em lote, sem indicadores direcionais de Formiga/Aranha/Vespa; Besouro preservado |
 | FR-005 | Reproduzir/corrigir contato periódico de Formiga e recalibrar cura comum com valores autorados, baseline e aprovação de gameplay |

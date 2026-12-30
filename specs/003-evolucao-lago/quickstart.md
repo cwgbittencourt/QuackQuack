@@ -88,7 +88,7 @@ de fixture; não construir testes com somente cenas novas se usam arenas legadas
 
 | Grupo | Exercício | Resultado esperado |
 |---|---|---|
-| Principal | Início, alvos frente/atrás, três usos/quarto, segurar botão, 74,99%/75%, passivas/relíquias/N5/evolução e pausa | Uma onda manual por borda, sem emissão automática/circular, lock/reset e raio corretos |
+| Principal | Início, alvos frente/atrás, terceiro/quarto com e sem esgotamento, segurar botão, saldo negativo, 74,99%/75%, passivas/relíquias/N5/evolução e pausa | Uma onda manual por borda, custo fixo 40, sem emissão automática/circular; só esgotamento bloqueia; recuperação paga saldo negativo e libera a 75% |
 | Ofertas | Principal+três, seis passivas, evolução, banir/rerrolar/pular, vários níveis/sem candidato | Slots separados, elegibilidade/fallback e confirmação única |
 | Clareza | Oito direções, inimigos/ator diante de XP/cura físicos e lote, remoção dos três indicadores | Sprites em pé/legíveis sem mudar física/avisos |
 | Formiga/teia | Contato por vários AttackIntervals, afastar, invulnerabilidade; teias de duas donas, morte/expiração/reuso | Pulsos elegíveis; bônus 2× só da dona, sem empilhar/estado preso |
@@ -103,7 +103,7 @@ de fixture; não construir testes com somente cenas novas se usam arenas legadas
 1. Identificar versão/schema/contentrevision/seed e preparar uma identidade de
    validação. Gerar sessão normal; laboratório pode preparar cenários separadamente,
    mas não aprova experiência natural. Registrar snapshot observável de campos.
-2. Salvar pela engrenagem em cada situação: terceiro uso bloqueado, ataque em
+2. Salvar pela engrenagem em cada situação: esgotamento bloqueado com saldo negativo, quarto uso sem esgotamento, ataque em
    preparação/execução, projétil em ida/volta com alvo já atingido, aura/teia,
    XP/cura em atração, batching/pendência, região alterada, duelo e chefe/refúgios.
    Incluir oferta manual aberta quando acessível sem resolver escolha.

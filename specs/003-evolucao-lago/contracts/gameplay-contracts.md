@@ -2,7 +2,7 @@
 
 Design da 003. Estende [contratos 002](../../002-polimento-lago/contracts/gameplay-contracts.md)
 somente nas mudanças explicitadas; decisões em [decisions](../decisions.md), estado
-persistente em [modelo](../data-model.md). Nenhuma API abaixo foi implementada.
+persistente em [modelo](../data-model.md). Execução incremental e evidências em [tasks](../tasks.md).
 
 ## C1 — Comando manual, área e sequência (FR-001/002)
 
@@ -15,13 +15,20 @@ nova borda. Direção é a última orientação válida do jogador, preservada p
 Acertos/repulsão/interrupção/reflexão elegíveis só no setor real; visuais em arcos,
 sem funil. Migrar efeitos com matriz por dado de origem e não adicionar dano/cadência
 duplos ao principal. Pulmão/Amuleto, relíquias e evolução recomputam atributos do
-estado base. Coexistência de arma automática e principal manual é inválida.
+estado base. Agendar o mesmo principal como automático e manual é inválido;
+as demais armas mantêm seus ataques automáticos.
 
-Contador máximo=3. Terceiro uso aceito ou Fôlego esgotado entra em RecoveryLocked;
-nenhuma tentativa é aceita enquanto bloqueado. Recuperação >=75% do máximo efetivo,
+Não há contador máximo de usos. Custo fixo 40; somente Fôlego esgotado entra em
+RecoveryLocked. Consumo a partir de reserva positiva pode ficar negativo e é
+recuperado integralmente. Nenhuma tentativa é aceita enquanto bloqueado. Recuperação >=75% do máximo efetivo,
 observada em tick posterior, libera e zera sequência. Pausa não recupera. Alterar
 capacidade não deve limpar lock por reconstrução; dados devem impedir bypass da
-penalidade. Testar 74,99%/75%, reserva alta e recuperação entre usos.
+penalidade. Testar 74,99%/75%, saldo negativo, recuperação entre usos e quarto ataque
+com Pulmão, com e sem esgotamento; reserva positiva no terceiro/quarto não bloqueia.
+Cada nova borda rejeitada durante o bloqueio aciona um pulso vermelho temporário
+na barra/trilho/ícone de Fôlego, inclusive vazia, sem gasto ou ataque. Segurar o
+botão não repete o aviso; pausa e modais não produzem tentativas. Ao desativar a
+composição, remover a assinatura e restaurar as cores, sem persistir essa entrada.
 
 Evolução do principal preserva acionamento manual, contagem e cooldown; não oferece
 um Quack circular oculto. Reflexão de projétil e interrupção mantêm elegibilidade

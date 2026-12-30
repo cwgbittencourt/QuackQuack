@@ -535,3 +535,38 @@ incluindo o participante parcialmente aplicado, e descarta o contexto preparado.
 Esse protocolo não reconstitui os estados concretos listados na fotografia T002,
 nem fornece codec, disco, composição completa de load ou aceite físico em novo
 processo. Detalhes e evidências da entrega em [T012](test-report-t012.md).
+
+## Incremento T017 — principal manual
+
+`PrimaryAttackState` passa a deter UsesInSequence, RecoveryLocked,
+RemainingCooldown, SimulationTick e RecoveryLockedTick. UsesInSequence é apenas
+diagnóstico não negativo, sem limite três ou efeito de bloqueio. RecoveryThreshold
+vem da política; custo fixo 40 conforme correção do usuário durante T017. O estado recebe o mesmo
+BreathSystem do jogador; não contém entrada, regeneração, eventos nem RNG.
+BreathSystem mantém reserva assinada para o principal: consumo aceita reserva
+positiva insuficiente e paga o custo inteiro, podendo ficar negativo. Recuperação
+paga o saldo antes de preencher a barra normalizada. O consumo legado mantém
+seu clamp a zero. O schema permite saldo negativo somente com RecoveryLocked,
+sem truncar o valor; permite contador diagnóstico acima de três.
+PlayerController continua dono de lastFacing, tick, simulationSeconds, ordinal
+wave e da onda instantânea QuackSystem; o cooldown espelhado em nextQuack serve
+também ao clock já exportado. A captura/restauração integral desses campos será
+integrada na T021, sem presumir que o clock T011 substitui o estado do ataque.
+
+A lista de candidatos, deduplicação e leases retidas durante uma resolução são
+temporárias e esvaziadas no finally. Não sobrevivem entre ticks nem constituem
+identidades persistentes de sessão. Um inimigo reutilizado pelo pool após a
+consulta não recebe o golpe da lease anterior. A consulta recusa saturação antes
+do consumo, sem publicar onda parcial. QuackSystem mantém a deduplicação dos
+efeitos aceitos e limpa a onda anterior no próximo BeginWave.
+
+WeaponRunner.PrimaryWeaponId identifica o principal e sua evolução por ID do
+conteúdo; RefreshSlots os exclui do agendamento automático. Esse vínculo deriva
+da política do PlayerController na composição atual ou é explícito nas fixtures;
+não acrescenta slots, não muda ofertas e não remove o Bumerangue inicial (T018/19).
+
+O complemento visual pedido na revisão T017 usa um evento efêmero
+QuackRecoveryDenied; não cria AttackId/onda, consumo ou entrada pendente.
+GameplayHudComposition controla a assinatura. GameplayHud guarda apenas instante
+de início do pulso vermelho e cores normais para restaurar em 0,28 s ou ao
+desativar/desvincular; apresentação local não altera clocks, barra lógica ou save.

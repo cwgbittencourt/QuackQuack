@@ -3,8 +3,8 @@
 **Branch Git**: `main` | **Date**: 21/12/2026 | **Spec**: [spec.md](spec.md)
 **Feature Directory**: `specs/003-evolucao-lago`
 **Input**: Melhorias2.md externo + decisões D1/D2/D3 aprovadas pelo usuário.
-**Status**: Planejamento Phase 0/1 concluído; pronto para decompor em tasks.
-Nenhuma implementação, atualização de engine/pacote, arte ou build iniciada.
+**Status**: Planejamento Phase 0/1 concluído; execução incremental em [tasks.md](tasks.md).
+D1 revisada pelo usuário durante T017; demais incrementos permanecem nas tasks próprias.
 
 ## Summary
 
@@ -14,8 +14,8 @@ progressão automática; sessão persistente exata; menus/inventário; identidad
 balanceamento e aceite transversal. Persistência é preocupação da fundação e dos
 contratos de todos os incrementos, não serialização superficial ao final.
 
-D1: terceiro uso **ou** esgotamento bloqueia até75% do máximo efetivo e zera
-contador ao recuperar. D2: Lago gerado durante partida finita com pedidos aos
+D1 revisada na T017: custo fixo 40, sem limite de três usos; apenas esgotamento
+bloqueia até 75% do máximo efetivo, pagando antes eventual saldo negativo. D2: Lago gerado durante partida finita com pedidos aos
 300/600/900 s; vitória após chefe. D3: save exato inclusive em batalha, sem
 checkpoint substituto. [Decisões/políticas](decisions.md) diferenciam aprovação
 explícita, design adotado e gates locais de autoria.

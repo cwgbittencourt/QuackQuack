@@ -130,12 +130,14 @@ namespace QuackQuack.Core.Run
         private static void ValidatePlayer(SessionPlayer player,Graph graph)
         {
             Require(player!=null && player.PrimaryAttack!=null,"Missing player state.");
-            Body(player,graph); graph.PlayerId=player.EntityId; Resource(player.Breath,player.MaxBreath);
+            Body(player,graph); graph.PlayerId=player.EntityId;
+            Finite(player.Breath);Positive(player.MaxBreath);
+            Require(player.Breath<=player.MaxBreath && (player.Breath>=0 || player.PrimaryAttack.RecoveryLocked),"Invalid saved breath or unlocked overdraft.");
             NonNegative(player.InvulnerabilityRemaining); Finite(player.LastFacingX,player.LastFacingY); Defined(player.Terrain);
             NonNegative(player.EnemySlowMultiplier);
             NonNegative(player.SimulationTick); graph.AttackOrdinal(player.LastWaveOrdinal); graph.Event(player.LastDamageEventOrdinal);
             var attack=player.PrimaryAttack;
-            Require(attack.UsesInSequence>=0 && attack.UsesInSequence<=3,"Invalid primary sequence.");
+            Require(attack.UsesInSequence>=0,"Invalid primary use counter.");
             NonNegative(attack.RemainingCooldown); Finite(attack.LastFacingX,attack.LastFacingY);
             NonNegative(attack.SimulationTick); NonNegative(attack.RecoveryLockedTick); graph.AttackOrdinal(attack.AttackOrdinal);
             foreach(var wave in Items(attack.Waves,"Areas")) Area(wave,graph);

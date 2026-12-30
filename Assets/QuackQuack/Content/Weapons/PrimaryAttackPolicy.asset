@@ -17,7 +17,7 @@ MonoBehaviour:
   weapon: {fileID: 11400000, guid: ae8317d11c239504db7cc8ad38ec156e, type: 2}
   evolutionWeapon: {fileID: 11400000, guid: a272733ecb84e844e82d12549fbe0c4c, type: 2}
   capacity: 100
-  cost: 50
+  cost: 40
   cooldown: 0.3
   landRecovery: 12
   waterRecovery: 24
@@ -25,5 +25,4 @@ MonoBehaviour:
   interruption: 0.6
   fullMultiplier: 2
   reflectionSpeed: 7
-  maximumUses: 3
   recoveryThreshold: 0.75

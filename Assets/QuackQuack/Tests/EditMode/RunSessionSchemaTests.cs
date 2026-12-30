@@ -190,13 +190,20 @@ namespace QuackQuack.Tests.EditMode
         public void ResourcesMustRemainWithinTheirSavedMaximum(string value,string maximum)
         { var e=ValidEnvelope(); Set(e,value,101); Reject(e); e=ValidEnvelope(); Set(e,maximum,0); Reject(e); }
 
-        [TestCase(-1)] [TestCase(4)]
-        public void PrimaryUseCounterCannotEscapeItsThreeUseSequence(int count)
+        [TestCase(-1)] [TestCase(-2)]
+        public void PrimaryUseCounterCannotBeNegative(int count)
         { var e=ValidEnvelope(); Set(e,"Payload.Player.PrimaryAttack.UsesInSequence",count); Reject(e); }
 
-        [TestCase(0)] [TestCase(3)]
+        [TestCase(0)] [TestCase(3)] [TestCase(4)] [TestCase(10)]
         public void ValidPrimarySequenceAndRecoveryLockArePreserved(int count)
         { var e=ValidEnvelope(); Set(e,"Payload.Player.PrimaryAttack.UsesInSequence",count); Set(e,"Payload.Player.PrimaryAttack.RecoveryLocked",true); Validate(e); Assert.That(Get(e,"Payload.Player.PrimaryAttack.RecoveryLocked"),Is.True); Assert.That(Get(e,"Payload.Player.PrimaryAttack.UsesInSequence"),Is.EqualTo(count)); }
+
+        [Test] public void NegativeBreathIsPreservedOnlyWithExhaustionLock()
+        {
+            var e=ValidEnvelope();Set(e,"Payload.Player.Breath",-20d);Set(e,"Payload.Player.PrimaryAttack.RecoveryLocked",true);Validate(e);
+            Assert.That(Get(e,"Payload.Player.Breath"),Is.EqualTo(-20d));
+            Set(e,"Payload.Player.PrimaryAttack.RecoveryLocked",false);Reject(e);
+        }
 
         [Test] public void EveryRequiredRandomStreamMustExistExactlyOnce()
         {

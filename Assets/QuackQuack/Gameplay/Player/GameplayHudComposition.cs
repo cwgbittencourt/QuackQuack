@@ -28,6 +28,8 @@ namespace QuackQuack.Gameplay.Player
         private void Bind()
         {
             hud.Bind(player.Snapshot);
+            player.QuackRecoveryDenied-=hud.FlashBreathRecoveryDenied;
+            player.QuackRecoveryDenied+=hud.FlashBreathRecoveryDenied;
             hints.Bind(GameBootstrap.Instance.Run, () => player.HintInputSource);
             if (director == null && empty == null) empty = new SpecialEnemyRegistry(1);
             specials.Bind(director != null ? director.SpecialEnemies : empty, worldCamera, specialArea);
@@ -35,6 +37,7 @@ namespace QuackQuack.Gameplay.Player
         private void OnEnable() { if (ready && GameBootstrap.Instance != null) Bind(); }
         private void OnDisable()
         {
+            if(player!=null&&hud!=null)player.QuackRecoveryDenied-=hud.FlashBreathRecoveryDenied;
             if (hud != null) hud.Unbind();
             if (hints != null) hints.Unbind();
             if (specials != null) specials.Unbind();

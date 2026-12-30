@@ -24,8 +24,8 @@ namespace QuackQuack.Tests.EditMode
         {
             Assert.That(policy.IsValid(out var reason),Is.True,reason);
             Assert.That(policy.Weapon.Id,Is.EqualTo("quack-frontal"));Assert.That(policy.EvolutionWeapon.Id,Is.EqualTo("quack-supersonico"));
-            Assert.That(policy.MaximumUses,Is.EqualTo(3));Assert.That(policy.RecoveryThreshold,Is.EqualTo(0.75f));
-            Assert.That(policy.Capacity,Is.EqualTo(100));Assert.That(policy.Cost,Is.EqualTo(50));Assert.That(policy.Cooldown,Is.EqualTo(0.3f));
+            Assert.That(policy.RecoveryThreshold,Is.EqualTo(0.75f));
+            Assert.That(policy.Capacity,Is.EqualTo(100));Assert.That(policy.Cost,Is.EqualTo(40));Assert.That(policy.Cooldown,Is.EqualTo(0.3f));
             Assert.That(policy.LandRecovery,Is.EqualTo(12));Assert.That(policy.WaterRecovery,Is.EqualTo(24));
         }
         [TestCase("cost",0f)] [TestCase("cost",-1f)] [TestCase("cost",101f)]
@@ -42,9 +42,9 @@ namespace QuackQuack.Tests.EditMode
             var saved=new SerializedObject(policy).FindProperty(name).floatValue;
             if(float.IsNaN(value))Assert.That(float.IsNaN(saved),Is.True);else Assert.That(saved,Is.EqualTo(value));
         }
-        [TestCase(0)] [TestCase(2)] [TestCase(4)]
-        public void AuthorshipCannotSilentlyChangeTheThreeUseRule(int maximum)
-        {var data=new SerializedObject(policy);data.FindProperty("maximumUses").intValue=maximum;data.ApplyModifiedPropertiesWithoutUndo();Assert.That(policy.IsValid(out _),Is.False);}
+        [TestCase(1f)] [TestCase(40f)] [TestCase(100f)]
+        public void PositiveCostIsAuthoredWithoutAnArtificialUseLimit(float cost)
+        {Set("cost",cost);Assert.That(policy.IsValid(out _),Is.True);}
         [TestCase(0f)] [TestCase(0.7499f)] [TestCase(0.8f)] [TestCase(float.NaN)]
         public void AuthorshipCannotSilentlyChangeTheSeventyFivePercentRule(float threshold)
         {Set("recoveryThreshold",threshold);Assert.That(policy.IsValid(out _),Is.False);}
@@ -56,20 +56,21 @@ namespace QuackQuack.Tests.EditMode
             var data=new SerializedObject(policy);data.FindProperty("evolutionWeapon").objectReferenceValue=policy.Weapon;data.ApplyModifiedPropertiesWithoutUndo();
             Assert.That(policy.IsValid(out _),Is.False);
         }
-        [Test] public void TheCurrentCatalogEnvelopeKeepsRecoveryLongerThanCooldownPlusAReferenceStep()
+        [Test] public void TheCatalogDistinguishesExhaustionFromNondepletingTriples()
         {
             var report=Analyze();Assert.That(report.Loadouts,Is.EqualTo(176));Assert.That(report.Cases,Is.EqualTo(76032));Assert.That(report.UnsafeCases,Is.Zero);
             Assert.That(report.MaximumCapacity,Is.EqualTo(140).Within(0.0001f));Assert.That(report.MaximumRecovery,Is.EqualTo(35.28f).Within(0.0001f));
-            Assert.That(report.SlowestCooldown,Is.EqualTo(0.3f));Assert.That(report.MinimumRecoveryAfterFullThird,Is.GreaterThan(0.42));
-            Assert.That(report.MinimumExtraRecoveryAfterCooldown,Is.GreaterThan(0.12));
+            Assert.That(report.SlowestCooldown,Is.EqualTo(0.3f));Assert.That(report.MinimumRecoveryAfterDepletion,Is.GreaterThan(2));
+            Assert.That(report.DepletingRapidTriples,Is.GreaterThan(0));Assert.That(report.NonDepletingRapidTriples,Is.GreaterThan(0));
+            Assert.That(report.DepletingRapidTriples+report.NonDepletingRapidTriples,Is.EqualTo(report.Cases));
             Assert.That(policy.SupportsPenaltyEnvelope(report.MaximumCapacity,report.MaximumRecovery,report.SlowestCooldown,PrimaryAttackSetup.ReferenceStep,out var reason),Is.True,reason);
         }
-        [TestCase(35f)] [TestCase(40f)] [TestCase(45f)]
-        public void CheaperCandidatesExposeTheBypassInsteadOfBeingAcceptedSilently(float cost)
+        [TestCase(10f)] [TestCase(35f)] [TestCase(40f)]
+        public void NondepletingTriplesAreNotRejectedAsPenaltyBypasses(float cost)
         {
             Set("cost",cost);Assert.That(policy.IsValid(out _),Is.True,"Local content validity is distinct from balance-envelope validity.");
-            var report=Analyze();Assert.That(report.UnsafeCases,Is.GreaterThan(0));
-            Assert.That(policy.SupportsPenaltyEnvelope(report.MaximumCapacity,report.MaximumRecovery,report.SlowestCooldown,PrimaryAttackSetup.ReferenceStep,out _),Is.False);
+            var report=Analyze();Assert.That(report.UnsafeCases,Is.Zero);Assert.That(report.NonDepletingRapidTriples,Is.GreaterThan(0));
+            Assert.That(policy.SupportsPenaltyEnvelope(report.MaximumCapacity,report.MaximumRecovery,report.SlowestCooldown,PrimaryAttackSetup.ReferenceStep,out _),Is.True);
         }
         [TestCase(0f,35.28f,0.3f,0.02f)] [TestCase(140f,float.NaN,0.3f,0.02f)]
         [TestCase(140f,35.28f,0f,0.02f)] [TestCase(140f,35.28f,0.3f,0f)]
@@ -92,7 +93,7 @@ namespace QuackQuack.Tests.EditMode
             var saved=AssetDatabase.LoadAssetAtPath<PrimaryAttackPolicyDefinition>(PrimaryAttackSetup.PolicyPath);
             var character=AssetDatabase.LoadAssetAtPath<CharacterDefinition>(PrimaryAttackSetup.CharacterPath);
             Assert.That(saved,Is.Not.Null);Assert.That(character.PrimaryAttackPolicy,Is.SameAs(saved));
-            Assert.That(saved.Cost,Is.EqualTo(50));Assert.That(saved.Cooldown,Is.EqualTo(0.3f));Assert.That(saved.IsValid(out var reason),Is.True,reason);
+            Assert.That(saved.Cost,Is.EqualTo(40));Assert.That(saved.Cooldown,Is.EqualTo(0.3f));Assert.That(saved.IsValid(out var reason),Is.True,reason);
             Assert.That(character.Quack.Cost,Is.EqualTo(35),"T016 must not retune the still-active legacy resolver.");
             Assert.That(character.IsValid(out reason),Is.True,reason);
         }

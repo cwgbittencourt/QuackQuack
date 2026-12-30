@@ -67,6 +67,16 @@ namespace QuackQuack.Gameplay.Weapons
         private bool initialized;
         private WeaponVisuals visuals;
         public bool AutomaticTick { get; set; } = true;
+        private string primaryWeaponId;
+        public string PrimaryWeaponId
+        {
+            get=>primaryWeaponId;
+            set
+            {
+                if(value!=null&&string.IsNullOrWhiteSpace(value))throw new ArgumentException("A nonempty primary ID is required.",nameof(value));
+                if(primaryWeaponId==value)return;primaryWeaponId=value;historyVersion=-1;
+            }
+        }
         public RelicLoadout Relics { get; set; }
         public UpgradeSystem Upgrades { get; set; }
         public Vector2 Facing { get; set; } = Vector2.right;
@@ -99,6 +109,11 @@ namespace QuackQuack.Gameplay.Weapons
             }
             this.run = run; this.build = build; this.pools = pools; this.events = events; this.owner = owner;
             this.terrain = terrain; this.poolKey = poolKey; this.capacity = capacity;
+            if(primaryWeaponId==null)
+            {
+                var player=owner.GetComponentInParent<QuackQuack.Gameplay.Player.PlayerController>();
+                if(player!=null&&player.PrimaryAttack!=null)PrimaryWeaponId=player.Definition.PrimaryAttackPolicy.Weapon.Id;
+            }
             active = new List<WeaponProjectile>(capacity);
             visuals = gameObject.AddComponent<WeaponVisuals>();
             visuals.Initialize(slots.Length, capacity);
@@ -180,9 +195,10 @@ namespace QuackQuack.Gameplay.Weapons
             if (historyVersion == build.History.Count) return;
             historyVersion = build.History.Count;
             for (int i = 0; i < slots.Length; i++)
-                if (slots[i].Definition != null && !build.Weapons.ContainsKey(slots[i].Definition.Id)) slots[i] = default;
+                if (slots[i].Definition != null && (!build.Weapons.ContainsKey(slots[i].Definition.Id)||IsManualPrimary(slots[i].Definition.Id))) slots[i] = default;
             foreach (var entry in build.Weapons)
             {
+                if(IsManualPrimary(entry.Key))continue;
                 if (!catalog.TryGetValue(entry.Key, out var definition)) continue;
                 int slot = -1;
                 for (int i = 0; i < slots.Length; i++) if (slots[i].Definition == definition) { slot = i; break; }
@@ -191,6 +207,9 @@ namespace QuackQuack.Gameplay.Weapons
                 slots[slot].Definition = definition; slots[slot].Level = entry.Value;
             }
         }
+
+        private bool IsManualPrimary(string id)=>primaryWeaponId!=null &&
+            (id==primaryWeaponId||(build.Evolutions.TryGetValue(primaryWeaponId,out var result)&&id==result));
 
         private void Launch(WeaponDefinition definition, WeaponLevel stats, float hitRadius, ProjectileMotion motion, Vector2 direction, QuackTarget target)
         {

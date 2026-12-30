@@ -6,22 +6,25 @@ identidades de sessão são distintas de GameObject/instanceId/lease de pool.
 
 ## 1. PrincipalAttackPolicy / PrimaryAttackState
 
-Política autorada: arma principal, setor/raio, custo de Fôlego, cooldown, máximo de
-usos=3, recoveryThreshold=0,75 e parâmetros de empurrão/interrupção/reflexão.
-Estado: usesInSequence 0..3, RecoveryLocked, remainingCooldown, lastFacing,
+Política autorada: arma principal, setor/raio, custo fixo 40 de Fôlego, cooldown,
+recoveryThreshold=0,75 e parâmetros de empurrão/interrupção/reflexão. Sem limite de usos.
+Estado: usesInSequence >=0 (diagnóstico, não gatilho de bloqueio), RecoveryLocked, remainingCooldown, lastFacing,
 simulationTick, attackOrdinal e fase/tempo de cada onda ainda ativa.
 
 Transições: Ready → AcceptedUse (consome uma vez, incrementa ordinal/contador) →
-Cooldown; terceiro uso **ou** esgotamento → RecoveryLocked. Desbloqueio só em tick
+Cooldown; somente esgotamento (Fôlego <=0 após consumo) → RecoveryLocked. Desbloqueio só em tick
 de simulação posterior, após recuperação >=0,75 × MaxBreath efetivo; contador=0.
 Negação não gasta recurso nem cria onda. Pausa/save/load não avançam o estado.
 Se uma escolha altera MaxBreath, usar a nova capacidade sem remover o bloqueio
 por simples recomposição do ator. Custo/cadência precisam de validação com os
 modificadores; não preencher a lacuna com cooldown mágico no código.
 
-Perfil deve evitar desbloqueio imediato/repetições que neutralizem a penalidade;
-ensaiar terceiro uso com reserva já >=75% e definir dados de custo/recuperação
-coerentes antes do aceite. Esse caso não autoriza reiniciar contador no mesmo tick.
+Consumo com reserva positiva insuficiente aceita o ataque e mantém o saldo
+negativo; recuperação paga a diferença antes de encher a barra. Snapshot preserva
+esse saldo quando bloqueado, sem truncá-lo a zero. Terceiro/quarto ou mais usos
+com reserva ainda positiva não bloqueiam. Pulmão aumenta capacidade, mantendo
+custo fixo 40; não neutralizar seu benefício por um contador obrigatório.
+Recuperação/alteração de capacidade não autoriza desbloquear no mesmo tick.
 Um novo acionamento sempre exige nova borda do comando, inclusive após carregar.
 
 ## 2. BuildPolicy / BuildState / UpgradeResolution

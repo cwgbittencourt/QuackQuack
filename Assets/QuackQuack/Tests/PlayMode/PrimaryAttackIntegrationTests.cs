@@ -10,11 +10,13 @@ using QuackQuack.Content.Characters;
 using QuackQuack.Content.Relics;
 using QuackQuack.Content.Weapons;
 using QuackQuack.Content.Passives;
+using QuackQuack.Content.Enemies;
 using QuackQuack.Core.Combat;
 using QuackQuack.Core.Progression;
 using QuackQuack.Core.Run;
 using QuackQuack.Core.Shared;
 using QuackQuack.Gameplay.Player;
+using QuackQuack.Gameplay.Enemies;
 using QuackQuack.Gameplay.Weapons;
 using QuackQuack.Platform.Input;
 using QuackQuack.Systems.Combat;
@@ -83,10 +85,51 @@ namespace QuackQuack.Tests.PlayMode
                 devices.Set(source,false);rig.Tick();devices.Set(source,true);rig.Tick();Assert.That(rig.Activations.Count,Is.EqualTo(2));
             }
         }
+        [TestCase(0f,false)] [TestCase(25f,true)]
+        public void FourthAttackWithLungLocksOnlyIfItsActualReserveIsDepleted(float extraRecovery,bool remainsPositive)
+        {
+            var lung=rig.Catalog.Passives.Single(p=>p.Attribute==PassiveAttribute.BreathCapacity);
+            for(int i=0;i<5;i++)rig.Choose(lung.Id);
+            rig.Tick();rig.Player.State.Breath.RecoverAtRate(1,float.MaxValue);
+            Assert.That(rig.Player.State.Breath.Capacity,Is.EqualTo(140));Assert.That(Cost,Is.EqualTo(40));
+            for(int i=0;i<3;i++)
+            {
+                Assert.That(rig.Player.ActivateQuack(),Is.True);
+                Assert.That(rig.Player.PrimaryAttack.RecoveryLocked,Is.False);
+                for(int step=0;step<16;step++)rig.Tick();
+            }
+            rig.Player.State.Breath.RecoverAtRate(1,extraRecovery);
+            Assert.That(rig.Player.ActivateQuack(),Is.True);
+            Assert.That(rig.Player.State.Breath.Current>0,Is.EqualTo(remainsPositive));
+            Assert.That(rig.Player.PrimaryAttack.RecoveryLocked,Is.EqualTo(!remainsPositive));
+            Assert.That(rig.Activations.Count,Is.EqualTo(4));Assert.That(rig.Consumptions.Count,Is.EqualTo(4));
+        }
+
+        [TestCase(InputSource.Keyboard)] [TestCase(InputSource.Gamepad)]
+        public void LockedPrimarySignalsEachNewRejectedEdgeWithoutChargingOrEmittingAnAttack(InputSource source)
+        {
+            int denied=0;rig.Player.QuackRecoveryDenied+=()=>denied++;
+            for(int i=0;i<3;i++){Ready();Pulse();}
+            Assert.That(rig.Player.PrimaryAttack.RecoveryLocked,Is.True);
+            using(var devices=new PrimaryInputDevices())using(var input=new UnifiedPlayerInput())
+            {
+                rig.Commands.Upstream=input;devices.Set(source,false);rig.Tick();
+                float before=rig.Player.State.Breath.Current;
+                devices.Set(source,true);rig.Tick();Assert.That(denied,Is.EqualTo(1));
+                Assert.That(rig.Player.State.Breath.Current,Is.GreaterThanOrEqualTo(before));
+                for(int i=0;i<20;i++){InputSystem.Update();rig.Tick();}
+                Assert.That(denied,Is.EqualTo(1),"Held input must not retrigger the warning.");
+                devices.Set(source,false);rig.Tick();devices.Set(source,true);rig.Tick();
+                Assert.That(denied,Is.EqualTo(2));Assert.That(rig.Activations.Count,Is.EqualTo(3));Assert.That(rig.Consumptions.Count,Is.EqualTo(3));
+                rig.Run.TryTransition(RunPhase.Paused);Assert.That(rig.Player.ActivateQuack(),Is.False);Assert.That(denied,Is.EqualTo(2));
+            }
+        }
+
         [UnityTest] public IEnumerator NativePlayerLoopConsumesAQueuedEdgeOnlyOnce()
         {
+            yield return null; // Let native Awake/OnEnable/Start settle before delivering the edge.
             rig.Commands.Next=new PlayerCommand(Vector2.zero,true);
-            for(int i=0;i<12&&rig.Activations.Count==0;i++)yield return null;
+            for(int i=0;i<12&&rig.Activations.Count==0;i++)yield return new WaitForFixedUpdate();
             Assert.That(rig.Activations.Count,Is.EqualTo(1));
             for(int i=0;i<4;i++)yield return new WaitForFixedUpdate();
             Assert.That(rig.Activations.Count,Is.EqualTo(1));Assert.That(rig.Consumptions.Count,Is.EqualTo(1));
@@ -108,6 +151,29 @@ namespace QuackQuack.Tests.PlayMode
         {
             var target=rig.Target(0);target.Target.transform.position=rig.Player.transform.position+Vector3.right*(rig.Stats.Range+0.1f);Physics2D.SyncTransforms();
             Assert.That(rig.Player.ActivateQuack(),Is.True);Assert.That(target.Damage,Is.Empty);Assert.That(target.Controls,Is.Empty);
+        }
+        [Test] public void TerrainBlocksTheFrontalDamageAndControl()
+        {
+            var target=rig.Target(0);var wall=new GameObject("T017 terrain wall");wall.layer=8;
+            try
+            {
+                wall.transform.position=rig.Player.transform.position+Vector3.right*rig.Stats.Range*0.25f;
+                wall.AddComponent<BoxCollider2D>();Physics2D.SyncTransforms();
+                Assert.That(rig.Player.ActivateQuack(),Is.True);
+                Assert.That(target.Damage,Is.Empty);Assert.That(target.Controls,Is.Empty);
+            }
+            finally{Object.DestroyImmediate(wall);}
+        }
+        [Test] public void ExceedingTheIdentityBudgetRejectsBeforeChargingOrPublishingAPartialWave()
+        {
+            var targets=new List<PrimaryIntegrationRig.Receiver>();
+            for(int i=0;i<513;i++)targets.Add(rig.Target(0));
+            float breath=rig.Player.State.Breath.Current;
+            Assert.Throws<InvalidOperationException>(()=>rig.Player.ActivateQuack());
+            Assert.That(rig.Player.State.Breath.Current,Is.EqualTo(breath));
+            Assert.That(rig.Player.PrimaryAttack.UsesInSequence,Is.Zero);
+            Assert.That(rig.Activations,Is.Empty);Assert.That(rig.Consumptions,Is.Empty);
+            foreach(var target in targets){Assert.That(target.Damage,Is.Empty);Assert.That(target.Controls,Is.Empty);}
         }
         [Test] public void StoppingPreservesTheLastValidFacing()
         {
@@ -135,10 +201,38 @@ namespace QuackQuack.Tests.PlayMode
             Assert.That(rig.Activations.Count,Is.EqualTo(1));Assert.That(rig.Consumptions.Count,Is.EqualTo(1));
         }
 
+        [Test] public void RecycledEnemyBetweenQueryAndResolutionDoesNotReceiveThePreviousLeaseHit()
+        {
+            using(var pools=new PoolService())
+            {
+                var definition=PrimaryIntegrationRig.Load<EnemyDefinition>("Enemies/Prototype/formiga.asset");
+                PooledEnemy.RegisterPool(pools,definition);
+                Vector2 position=rig.Player.transform.position+Vector3.right;
+                var enemy=PooledEnemy.Spawn(pools,definition,rig.Run,rig.Events,rig.Player.transform,position,_=>{});
+                var target=enemy.GetComponent<QuackTarget>();
+                target.BindCombat(()=>enemy.State.Health,(amount,source,tick,attacker)=>enemy.TakeDamage(enemy.LeaseId,amount,source,tick),(push,interruption)=>{});
+                long previousLease=enemy.LeaseId;
+                rig.Events.Combat+=e=>
+                {
+                    if(e.Type!=CombatEventType.QuackActivated)return;
+                    Assert.That(enemy.Despawn(previousLease),Is.True);
+                    var replacement=PooledEnemy.Spawn(pools,definition,rig.Run,rig.Events,rig.Player.transform,position,_=>{});
+                    Assert.That(replacement,Is.SameAs(enemy));
+                    Assert.That(replacement.LeaseId,Is.Not.EqualTo(previousLease));
+                };
+                Physics2D.SyncTransforms();
+                Assert.That(rig.Player.ActivateQuack(),Is.True);
+                Assert.That(enemy.State.Health,Is.EqualTo(definition.Health));
+                Assert.That(rig.Combat.Count(e=>e.Type==CombatEventType.DamageApplied),Is.Zero);
+                Assert.That(rig.Consumptions.Count,Is.EqualTo(1));
+            }
+        }
+
         [TestCase(1)] [TestCase(5)]
         public void DamagePassivesAndRelicsAreAppliedOnceWithoutAddingTheOldCircularDamage(int level)
         {
-            rig.LevelPrimary(level);rig.Choose(rig.Catalog.Passives.Single(p=>p.Attribute==PassiveAttribute.Damage).Id);
+            rig.LevelPrimary(level);
+            foreach(var passive in rig.Catalog.Passives.Where(p=>p.Attribute==PassiveAttribute.Damage))rig.Choose(passive.Id);
             rig.EquipDamageRelic();var target=rig.Target(0);float before=rig.Player.State.Breath.Current;
             float expected=rig.Stats.Damage*rig.Player.Definition.Quack.FullMultiplier;
             Assert.That(rig.Player.ActivateQuack(),Is.True);rig.Runner.Advance(20);
@@ -273,6 +367,7 @@ namespace QuackQuack.Tests.PlayMode
         public readonly ForwardInput Commands=new ForwardInput();
         public readonly List<CombatEvent> Combat=new List<CombatEvent>();
         public readonly List<PresentationEvent> Presentation=new List<PresentationEvent>();
+        public readonly GameplayEventBus Events=new GameplayEventBus();
         private readonly GameObject root;
         private readonly CharacterDefinition character;
         private readonly PoolService pools=new PoolService();
@@ -292,7 +387,7 @@ namespace QuackQuack.Tests.PlayMode
             Upgrades=new UpgradeSystem(42,Build,Catalog.GetAllWeapons(),Catalog.Passives,Catalog.Evolutions);Upgrades.BindRun(Run);
             root=new GameObject("T015 component integration");var playerRoot=new GameObject("Pato");playerRoot.transform.SetParent(root.transform);playerRoot.SetActive(false);
             Player=playerRoot.AddComponent<PlayerController>();Player.Upgrades=Upgrades;
-            var bus=new GameplayEventBus();bus.Combat+=Combat.Add;bus.Presentation+=Presentation.Add;
+            var bus=Events;bus.Combat+=Combat.Add;bus.Presentation+=Presentation.Add;
             Player.Initialize(character,Commands,Run,bus);playerRoot.SetActive(true);
             WeaponRunner.RegisterProjectilePool(pools,"T015-projectiles",8,root.transform);
             Runner=root.AddComponent<WeaponRunner>();Runner.AutomaticTick=false;Runner.Upgrades=Upgrades;

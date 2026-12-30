@@ -29,6 +29,16 @@ namespace QuackQuack.Core.Combat
             Current = Math.Max(0, Current - cost);
             return true;
         }
+        /// <summary>The manual primary pays its entire cost, including overdraft.
+        /// Recovery must repay a negative reserve before filling the visible bar.</summary>
+        public bool TryConsumeWithOverdraft(float cost, out bool enhanced)
+        {
+            enhanced = false;
+            if (float.IsNaN(cost) || float.IsInfinity(cost) || cost <= 0 || cost > Capacity || Current <= 0) return false;
+            enhanced = IsFull;
+            Current -= cost;
+            return true;
+        }
         /// <summary>
         /// Advances recovery using simulation seconds supplied by the caller, capped at capacity.
         /// Invalid time or terrain is rejected before changing the reserve.

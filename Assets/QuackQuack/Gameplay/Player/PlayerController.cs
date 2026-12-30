@@ -1,4 +1,7 @@
 using QuackQuack.Content.Characters;
+using QuackQuack.Content.Weapons;
+using QuackQuack.Content.Passives;
+using System.Collections.Generic;
 using QuackQuack.Core.Combat;
 using QuackQuack.Core.Progression;
 using QuackQuack.Core.Run;
@@ -47,8 +50,15 @@ namespace QuackQuack.Gameplay.Player
         private float statusUntil;
         private long wave, tick;
         private readonly Collider2D[] overlaps = new Collider2D[128];
+        private readonly Collider2D[] primaryOverlaps = new Collider2D[2048];
+        private readonly QuackTarget[] primaryTargets = new QuackTarget[512];
+        private readonly long[] primaryTargetLeases = new long[512];
+        private readonly HashSet<int> primaryTargetIds = new HashSet<int>(512);
+        private Vector2 lastFacing=Vector2.right;
         private readonly QuackSystem quack = new QuackSystem();
         public PlayerState State { get; private set; }
+        public PrimaryAttackState PrimaryAttack { get; private set; }
+        public float PrimaryAttackCost => definition?.PrimaryAttackPolicy?.Cost??definition?.Quack?.Cost??0;
         public SimulationCaptureCoordinator CaptureCoordinator { get; private set; }
         public SessionClock ExportSimulationClock() => new SessionClock { ProducerId="player-fixed",Tick=tick,Accumulator=simulationSeconds,NextEventTime=nextQuack };
         internal void BindCaptureCoordinator(SimulationCaptureCoordinator coordinator)
@@ -60,6 +70,7 @@ namespace QuackQuack.Gameplay.Player
         internal void DiscardCaptureInput() { input?.Read();move=Vector2.zero;requestedQuack=false;RefreshInputContext(); }
         private bool CaptureBlocked => CaptureCoordinator?.BlocksNewSteps??false;
         public event System.Action RelicsRequested;
+        public event System.Action QuackRecoveryDenied;
         private bool menuInputBlocked;
         public void SetMenuInputBlocked(bool blocked) { menuInputBlocked = blocked; RefreshInputContext(); ClearCommands(); }
         public RelicLoadout Relics { get; set; }
@@ -75,7 +86,8 @@ namespace QuackQuack.Gameplay.Player
         public bool VisualSimulationActive => CanSimulate;
         public void SetExternalPauseButton(bool available)
         { if (input is UnifiedPlayerInput unified) unified.SetExternalPauseButton(available); }
-        public bool QuackReady => !CaptureBlocked && CanSimulate && simulationSeconds >= nextQuack && State.Breath.Current > 0;
+        public bool QuackReady => !CaptureBlocked && !menuInputBlocked && CanSimulate && State.Breath.Current>0 &&
+            (PrimaryAttack!=null?PrimaryAttack.CanUse:simulationSeconds>=nextQuack);
 
         private void Awake()
         {
@@ -109,7 +121,10 @@ namespace QuackQuack.Gameplay.Player
             events = eventBus ?? throw new System.ArgumentNullException(nameof(eventBus));
             definition = character;
             var q = character.Quack;
-            State = new PlayerState(character.Health, q.Capacity, q.LandRecovery, q.WaterRecovery);
+            var policy=character.PrimaryAttackPolicy;
+            State = new PlayerState(character.Health,policy!=null?policy.Capacity:q.Capacity,
+                policy!=null?policy.LandRecovery:q.LandRecovery,policy!=null?policy.WaterRecovery:q.WaterRecovery);
+            if(policy!=null)PrimaryAttack=new PrimaryAttackState(policy.RecoveryThreshold);
             quack.Resolved += ForwardCombat;
             run.Changed += OnRunChanged;
             RefreshInputContext();
@@ -158,7 +173,9 @@ namespace QuackQuack.Gameplay.Player
                 events.Publish(new PresentationEvent(tick, wave, PresentationEventType.TerrainChanged, EventPriority.Essential, 1, body.position));
             }
             float speed = TerrainAffinity.Select(definition.LandSpeed, definition.WaterSpeed, terrain);
-            float recovery = terrain == TerrainType.Water ? definition.Quack.WaterRecovery : definition.Quack.LandRecovery;
+            var policy=definition.PrimaryAttackPolicy;
+            float recovery = terrain==TerrainType.Water?(policy!=null?policy.WaterRecovery:definition.Quack.WaterRecovery):
+                (policy!=null?policy.LandRecovery:definition.Quack.LandRecovery);
             if (Upgrades != null)
             {
                 var effective = Upgrades.ResolvePlayerAttributes(definition, terrain, Relics);
@@ -167,14 +184,16 @@ namespace QuackQuack.Gameplay.Player
             }
             else
             {
-                State.Breath.SetCapacity(definition.Quack.Capacity);
+                State.Breath.SetCapacity(policy!=null?policy.Capacity:definition.Quack.Capacity);
                 speed *= 1 + (Relics?.GetBonus(RelicAttribute.MovementSpeed, terrain) ?? 0);
                 recovery *= 1 + (Relics?.GetBonus(RelicAttribute.BreathRecovery, terrain) ?? 0);
             }
             body.linearVelocity = move * speed;
+            if(move.sqrMagnitude>0.0001f)lastFacing=move.normalized;
             body.linearVelocity*=EnemySlowMultiplier;
             bool wasFull = State.Breath.IsFull;
             State.Breath.RecoverAtRate(Time.fixedDeltaTime, recovery);
+            if(PrimaryAttack!=null){PrimaryAttack.Advance(State.Breath,Time.fixedDeltaTime,tick,true);nextQuack=simulationSeconds+PrimaryAttack.RemainingCooldown;}
             if (!wasFull && State.Breath.IsFull)
                 events.Publish(new PresentationEvent(tick, wave, PresentationEventType.BreathReady, EventPriority.Essential, 1, body.position));
             if (requestedQuack) { ActivateQuack(); requestedQuack = false; }
@@ -212,7 +231,8 @@ namespace QuackQuack.Gameplay.Player
         }
         public bool ActivateQuack()
         {
-            if (!CanSimulate) return false;
+            if (!CanSimulate || CaptureBlocked || menuInputBlocked) return false;
+            if(PrimaryAttack!=null)return ActivatePrimary();
             var q = definition.Quack;
             if (simulationSeconds < nextQuack)
             { SetStatus("Quack recarregando."); return false; }
@@ -262,12 +282,93 @@ namespace QuackQuack.Gameplay.Player
             return true;
         }
 
+        private bool ActivatePrimary()
+        {
+            if(PrimaryAttack.RecoveryLocked){QuackRecoveryDenied?.Invoke();return false;}
+            if(!PrimaryAttack.CanUse||State.Breath.Current<=0)return false;
+            var policy=definition.PrimaryAttackPolicy;var weapon=policy.Weapon;int level=1;
+            if(Upgrades!=null)
+            {
+                if(Upgrades.Build.Evolutions.TryGetValue(weapon.Id,out var evolved))
+                {
+                    if(evolved!=policy.EvolutionWeapon.Id)throw new System.InvalidOperationException("Unexpected primary evolution.");
+                    weapon=policy.EvolutionWeapon;
+                }
+                if(Upgrades.Build.Weapons.TryGetValue(weapon.Id,out var owned))level=owned;
+            }
+            var stats=weapon.GetLevel(level,State.Terrain);float damage=stats.Damage,range=stats.Range;
+            double cooldown=policy.Cooldown;
+            if(Upgrades!=null)
+            {
+                var effective=Upgrades.ResolveWeaponAttributes(weapon,level,State.Terrain,Relics);
+                damage=effective.Damage;range=effective.Range;cooldown/=1+Upgrades.GetPassiveBonus(PassiveAttribute.AttackSpeed);
+            }
+            else if(Relics!=null){damage=Relics.ApplyEffects(damage,RelicAttribute.Damage,State.Terrain);range=Relics.ApplyEffects(range,RelicAttribute.Range,State.Terrain);}
+            cooldown/=1+(Relics?.GetBonus(RelicAttribute.AttackSpeed,State.Terrain)??0);
+            long nextWave=checked(wave+1);Vector2 origin=body.position;int count=0;primaryTargetIds.Clear();
+            try
+            {
+                var filter=new ContactFilter2D{useTriggers=true,useLayerMask=true,layerMask=1<<9};
+                int contacts=Physics2D.OverlapCircle(origin,range,filter,primaryOverlaps);
+                if(contacts==primaryOverlaps.Length)throw new System.InvalidOperationException("Primary combat query saturated; refusing a partial wave.");
+                for(int i=0;i<contacts;i++)
+                {
+                    var target=primaryOverlaps[i].GetComponentInParent<QuackTarget>();
+                    if(target==null||!target.isActiveAndEnabled||target.Health<=0)continue;
+                    if(target.IsProjectile&&!QuackSystem.CanReflect(target.Light,target.Reflectable))continue;
+                    Vector2 delta=(Vector2)target.transform.position-origin;
+                    if(delta.sqrMagnitude>range*range||Vector2.Angle(lastFacing,delta)>weapon.ConeAngle*0.5f)continue;
+                    if(Physics2D.Linecast(origin,target.transform.position,1<<8).collider!=null)continue;
+                    if(!primaryTargetIds.Add(target.GetInstanceID()))continue;
+                    if(count==primaryTargets.Length)throw new System.InvalidOperationException("Primary hit identity budget exceeded; refusing a partial wave.");
+                    primaryTargetLeases[count]=target.GetComponentInParent<QuackQuack.Gameplay.Enemies.PooledEnemy>()?.LeaseId??0;
+                    primaryTargets[count++]=target;
+                }
+                bool full=State.Breath.IsFull;
+                if(!PrimaryAttack.TryUse(State.Breath,policy.Cost,cooldown,tick))return false;
+                nextQuack=simulationSeconds+PrimaryAttack.RemainingCooldown;wave=nextWave;quack.BeginWave(wave);
+                int source=GetInstanceID();SetStatus(full?"QUACK APRIMORADO!":"Quack!");
+                events.Publish(new CombatEvent(tick,wave,source,source,origin,range,CombatEventType.QuackActivated));
+                events.Publish(new PresentationEvent(tick,wave,PresentationEventType.BreathConsumed,EventPriority.Essential,0.5f,origin));
+                for(int i=0;i<count;i++)
+                {
+                    var target=primaryTargets[i];if(target==null||!target.isActiveAndEnabled||target.Health<=0)continue;
+                    // Notifications may release/reacquire a pooled actor after the query.
+                    if((target.GetComponentInParent<QuackQuack.Gameplay.Enemies.PooledEnemy>()?.LeaseId??0)!=primaryTargetLeases[i])continue;
+                    int id=target.GetInstanceID();
+                    if(!quack.TryHit(id,target.Interruptible,target.IsProjectile,full,damage,policy.Push,policy.Interruption,policy.FullMultiplier,out var hit))continue;
+                    if(target.IsProjectile)
+                    {
+                        target.Velocity=QuackSystem.ReflectedVelocity(target.transform.position,origin,policy.ReflectionSpeed);target.Reflected=true;
+                        quack.TryEmitHitEvents(id,tick,source,target.transform.position);
+                    }
+                    else if(target.HasCombatBinding)
+                    {
+                        Vector2 position=target.transform.position;target.ApplyBoundControl((position-origin).normalized*hit.Knockback,hit.InterruptSeconds);
+                        if(target.ApplyBoundDamage(hit.Damage,source,tick,origin)&&full)
+                            events.Publish(new CombatEvent(tick,wave,source,id,position,0,CombatEventType.CriticalHit));
+                    }
+                    else
+                    {
+                        target.Health=Mathf.Max(0,target.Health-hit.Damage);
+                        if(hit.InterruptSeconds>0)target.InterruptedUntil=Mathf.Max(target.InterruptedUntil,(float)run.ElapsedSeconds+hit.InterruptSeconds);
+                        if(target.ApplyKnockback(((Vector2)target.transform.position-origin).normalized*hit.Knockback)&&quack.TryCollision(id))
+                            quack.TryEmitCollisionEvent(id,tick,source,target.transform.position);
+                        quack.TryEmitHitEvents(id,tick,source,target.transform.position);
+                    }
+                    if(!CanSimulate)break;
+                }
+                return true;
+            }
+            finally{for(int i=0;i<count;i++)primaryTargets[i]=null;System.Array.Clear(primaryOverlaps,0,primaryOverlaps.Length);primaryTargetIds.Clear();}
+        }
+
         public void SetStatus(string value) { Status = value; statusUntil = Time.time + 2; }
         public HudSnapshot Snapshot()
         {
             string status = run.Phase == RunPhase.Paused ? "PAUSADO" : run.Outcome.HasValue ?
                 (run.Outcome == RunPhase.Won ? "VITÓRIA • Sapo-Rei derrotado" : run.Outcome == RunPhase.Lost ? "DERROTA • Vida esgotada" : "PARTIDA ABANDONADA") : Time.time < statusUntil ? Status : string.Empty;
-            string quackState = !CanSimulate ? "QUACK INDISPONÍVEL" : simulationSeconds < nextQuack ? "RECARREGANDO" :
+            string quackState = !CanSimulate ? "QUACK INDISPONÍVEL" : PrimaryAttack?.RecoveryLocked==true ? "RECUPERANDO FÔLEGO" : simulationSeconds < nextQuack ? "RECARREGANDO" :
                 State.Breath.Current <= 0 ? "SEM FÔLEGO" : State.Breath.IsFull ? "PRONTO • APRIMORADO" : "PRONTO • QUACK";
             return new HudSnapshot(State.Health, State.MaxHealth, State.Breath.Current, State.Breath.Capacity,
                 string.Empty, status, run.ElapsedSeconds, QuackReady, quackState, Upgrades?.Progress ?? default);

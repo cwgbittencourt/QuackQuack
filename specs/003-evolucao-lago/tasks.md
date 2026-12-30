@@ -1,7 +1,7 @@
 # Tasks: Evolução do Lago
 
 **Input**: [spec](spec.md), [plan](plan.md), [decisões](decisions.md), [pesquisa](research.md), [modelo](data-model.md), [contratos C1–C9](contracts/gameplay-contracts.md), [quickstart](quickstart.md).
-**Status**: T001–T016 concluídas. Perfil/matriz T016 aprovados antes do vínculo; 44 novos testes verdes, 1.150 EditMode aprovados e 63/63 PlayMode pós-vínculo. Pendências das T013–T015 mantidas, sem falhas inesperadas; o novo combate aguarda T017. T017–T107 pendentes. Evidências e limites em [T015](test-report-t015.md), [revisão aprovada](primary-attack-review.md) e [T016](test-report-t016.md).
+**Status**: T001–T017 concluídas. D1 corrigida pelo usuário na T017: custo fixo 40, bloqueio só por esgotamento, saldo negativo e recuperação até 75%, sem limite de três usos. EditMode: 1.196 aprovados/29 T018_PENDING previstos; PlayMode completo R2 761/761 e reteste HUD/ataque R3 76/76. Player Windows R3 IL2CPP e aviso vermelho por tentativa bloqueada aprovados pelo usuário. T018–T107 pendentes; apresentação final/aceite transversal permanecem nas tasks próprias. Evidências em [revisão vigente](primary-attack-review.md), [decisões](decisions.md) e [T017](test-report-t017.md).
 **Base**: `42117fb`; IDs locais da feature **003**. Não substituir tasks da 001/002.
 **Tests**: obrigatórios pela spec/constituição; regras, integração, player, save em novo processo, entrada física, gameplay e desempenho são evidências distintas.
 **Execution**: uma task por solicitação ou intervalo explícito; validar, registrar limitações, atualizar somente checkbox executado e fazer commit lógico. Não executar esta lista inteira automaticamente.
@@ -41,17 +41,17 @@
 
 ## Phase 3: US1 — Principal e build (P1)
 
-**Goal:** um principal manual frontal, três usos por sequência e quatro armas no total.
+**Goal:** um principal manual frontal com custo fixo 40 e bloqueio por esgotamento até 75%, sem limite de usos, e quatro armas no total.
 **Independent test:** nova partida, alvos frente/atrás, limite/recuperação e preenchimento/evolução dos slots nas entradas suportadas.
 
-- [x] T013 [P] [US1] Criar `Assets/QuackQuack/Tests/EditMode/PrimaryAttackStateTests.cs`: "usesInSequence 0..3", "recoveryThreshold=0,75", lock no terceiro uso ou esgotamento, fronteiras74,99/75%, reserva alta, ticks posteriores, custo negado e recomposição de capacidade sem bypass.
+- [x] T013 [P] [US1] Criar `Assets/QuackQuack/Tests/EditMode/PrimaryAttackStateTests.cs`: recoveryThreshold=0,75, lock só por esgotamento, fronteiras74,99/75%, saldo negativo, terceiro/quarto com reserva positiva sem bloqueio, ticks posteriores, custo negado e recomposição de capacidade sem bypass (contrato revisado pelo usuário na T017).
 - [x] T014 [P] [US1] Criar `Assets/QuackQuack/Tests/EditMode/BuildSlotPolicyTests.cs` para "AdditionalWeaponCapacity=3, PassiveCapacity=6", principal reservado, Bumerangue por escolha, evolução no mesmo slot e oferta sem saída/armas maximizadas/banidas.
 - [x] T015 [P] [US1] Criar `Assets/QuackQuack/Tests/PlayMode/PrimaryAttackIntegrationTests.cs` cobrindo uma onda/cobrança por borda, segurar botão, setor frente/atrás, sem Quack circular/runner paralelo, efeitos migrados e evolução manual com passivas/relíquias.
-- [x] T016 [US1] Definir e autorar dados do principal em `Assets/QuackQuack/Content/Weapons/PrimaryAttackPolicyDefinition.cs` e gerador `Assets/QuackQuack/Editor/PrimaryAttackSetup.cs`: inventário T002 vira matriz efeito-origem/destino, custo/cooldown/regen editáveis; obter revisão de valores antes de integrar, sem neutralizar a penalidade de três usos.
-- [ ] T017 [US1] Implementar estado/resolução manual em `Assets/QuackQuack/Core/Combat/PrimaryAttackState.cs` e adaptar `Assets/QuackQuack/Gameplay/Player/PlayerController.cs`/`Assets/QuackQuack/Gameplay/Weapons/WeaponRunner.cs`: uma tentativa por borda, empurrão/reflexão/interrupção elegíveis só no setor e evolução fora do agendamento automático; comprovar T013/T015.
+- [x] T016 [US1] Definir e autorar dados do principal em `Assets/QuackQuack/Content/Weapons/PrimaryAttackPolicyDefinition.cs` e gerador `Assets/QuackQuack/Editor/PrimaryAttackSetup.cs`: inventário T002 vira matriz efeito-origem/destino, custo/cooldown/regen editáveis; obter revisão de valores antes de integrar. Custo/limite iniciais substituídos pela correção explícita D1 na T017.
+- [x] T017 [US1] Implementar estado/resolução manual em `Assets/QuackQuack/Core/Combat/PrimaryAttackState.cs` e adaptar `Assets/QuackQuack/Gameplay/Player/PlayerController.cs`/`Assets/QuackQuack/Gameplay/Weapons/WeaponRunner.cs`: uma tentativa por borda, empurrão/reflexão/interrupção elegíveis só no setor e evolução fora do agendamento automático; comprovar T013/T015. Revisão explícita do usuário: custo fixo 40, lock só por esgotamento até 75% e pulso vermelho por tentativa bloqueada.
 - [ ] T018 [US1] Separar políticas de slots em `Assets/QuackQuack/Core/Progression/BuildState.cs`, mantendo quatro armas/seis passivas, origem substituída por evolução e identidade de principal; comprovar T014 sem alterar todos os consumidores de SlotLimit indiscriminadamente.
 - [ ] T019 [US1] Integrar composição/ofertas em `Assets/QuackQuack/Gameplay/Upgrades/LakeBuildProgression.cs` e `Assets/QuackQuack/Systems/Upgrades/UpgradeSystem.cs`: principal por ID explícito, sem Bumerangue inicial; respeitar slots/banimentos/recursos e PULAR elegível sem recompensa inventada.
-- [ ] T020 [US1] Aplicar matriz migrada e visual em `Assets/QuackQuack/Presentation/Weapons/WeaponVisuals.cs` e geradores de conteúdo existentes: arcos sem funil, área real/efeitos uma vez, sinais de lock75% no HUD; preservar seis armas/seis passivas/três evoluções e `.meta`.
+- [ ] T020 [US1] Aplicar matriz migrada e visual em `Assets/QuackQuack/Presentation/Weapons/WeaponVisuals.cs` e geradores de conteúdo existentes: arcos sem funil, área real/efeitos uma vez, sinais de lock75% no HUD; preservar seis armas/seis passivas/três evoluções e `.meta`. O pulso vermelho por tentativa bloqueada foi solicitado e incluído isoladamente na T017; não duplicá-lo.
 - [ ] T021 [US1] Exportar/importar principal/build em `Assets/QuackQuack/Systems/Save/PrimaryBuildSnapshotAdapter.cs`, preservando contagem/lock/cooldowns, direção/onda, progressão/oferta/histórico e hit identity; estender T015 com round-trip antes de avançar.
 - [ ] T022 [US1] Validar integração e principal jogável Windows/Android disponíveis em `specs/003-evolucao-lago/validation-us1.md`: teclas/controle/toque, N1/N5/evolução, terceiro/quarto, recuperação e slots; registrar hardware ausente pendente, sem aprovar por testes de regras.
 
@@ -341,5 +341,11 @@ editável, gerador e matriz de migração; perfil custo 50/cooldown 0,3 aprovado
 do vínculo ao Pato. Envelope de 76.032 combinações sem neutralizar a penalidade;
 44 testes novos verdes, 1.150 EditMode aprovados/71 pendências anteriores e 63/63
 PlayMode após vínculo. O resolver novo e aceite jogável continuam nas tasks próprias.
-Próximo incremento sugerido: `/speckit-implement 003 T017`. Pendências de hardware/participantes/retorno Android
+T017 concluída em 29/12/2026: [estado/resolução e evidências](test-report-t017.md),
+43 casos de estado verdes; 1.196 EditMode aprovados/29 T018_PENDING previstos,
+761/761 PlayMode R2 e 76/76 no reteste dirigido R3. Usuário corrigiu D1 durante
+playtest para custo fixo 40 e bloqueio somente por esgotamento, com saldo negativo;
+regra e pulso vermelho por tentativa bloqueada aprovados no player Windows.
+Slots/ofertas, arcos finais, adapters do estado e Android permanecem em T018–T022.
+Próximo incremento sugerido: `/speckit-implement 003 T018`. Pendências de hardware/participantes/retorno Android
 das features anteriores permanecem em suas próprias tasks.

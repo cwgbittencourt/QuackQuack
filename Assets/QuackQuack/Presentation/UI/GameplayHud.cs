@@ -17,10 +17,16 @@ namespace QuackQuack.Presentation.UI
         private bool visualsReady;
         private bool themed;
         private bool illustrated;
+        private Image breathTrack;
+        private Color normalTrackColor,normalFillColor,normalIconColor;
+        private float denialFlashStarted=float.NegativeInfinity;
+        private const float DenialFlashSeconds=0.28f;
         private void Awake() {var skin=GetComponent<CartoonUiSkin>();themed=skin!=null;illustrated=skin!=null&&skin.Theme!=null&&skin.Theme.Illustrated;HideLegacyText();}
         public void Bind(Func<HudSnapshot> source)
         { read = source; previousLevel = previousSecond = -1; InitializeVisuals(); }
-        public void Unbind() { read = null; }
+        public void Unbind() { read = null; ClearDenialFlash(); }
+        public void FlashBreathRecoveryDenied()
+        {InitializeVisuals();denialFlashStarted=Time.unscaledTime;}
         private void LateUpdate()
         {
             if (read == null) return;
@@ -35,6 +41,13 @@ namespace QuackQuack.Presentation.UI
             bool full = value.Capacity > 0 && value.Breath01 >= 1;
             breathFill.color = full ? new Color(0.98f, 0.84f, 0.32f) : new Color(0.29f, 0.78f, 0.86f);
             if (breathIcon != null) breathIcon.color = themed?(full?new Color(.57f,.31f,.045f):CartoonUiTheme.Teal):breathFill.color;
+            normalFillColor=breathFill.color;if(breathIcon!=null)normalIconColor=breathIcon.color;
+            float flash=Mathf.Clamp01(1-(Time.unscaledTime-denialFlashStarted)/DenialFlashSeconds);
+            var red=new Color(1,0.12f,0.12f);
+            breathFill.color=Color.Lerp(normalFillColor,red,flash);
+            if(breathIcon!=null)breathIcon.color=Color.Lerp(normalIconColor,red,flash);
+            // Tint the full track too: an exhausted (empty) fill must still warn.
+            if(breathTrack!=null)breathTrack.color=Color.Lerp(normalTrackColor,new Color(red.r,red.g,red.b,normalTrackColor.a),flash);
             if (themed&&healthIcon!=null)healthIcon.color=new Color(.72f,.16f,.13f);
             if (quackLabel != null)
             {
@@ -69,8 +82,20 @@ namespace QuackQuack.Presentation.UI
             healthIcon = EnsureIcon(healthIcon, healthLabel, ResourceIconKind.Health, new Color(0.91f, 0.37f, 0.4f));
             breathIcon = EnsureIcon(breathIcon, breathLabel, ResourceIconKind.Breath, new Color(0.29f, 0.78f, 0.86f));
             if (experienceFill == null || levelLabel == null) CreateProgressView();
+            breathTrack=breathFill!=null&&breathFill.transform.parent!=null?breathFill.transform.parent.GetComponent<Image>():null;
+            if(breathTrack!=null)normalTrackColor=breathTrack.color;
+            if(breathFill!=null)normalFillColor=breathFill.color;if(breathIcon!=null)normalIconColor=breathIcon.color;
             visualsReady = true;
         }
+        private void ClearDenialFlash()
+        {
+            denialFlashStarted=float.NegativeInfinity;
+            if(!visualsReady)return;
+            if(breathTrack!=null)breathTrack.color=normalTrackColor;
+            if(breathFill!=null)breathFill.color=normalFillColor;
+            if(breathIcon!=null)breathIcon.color=normalIconColor;
+        }
+        private void OnDisable(){ClearDenialFlash();}
         private static ResourceIconGraphic EnsureIcon(ResourceIconGraphic icon, Text legacy, ResourceIconKind kind, Color color)
         {
             if (icon == null && legacy != null)
