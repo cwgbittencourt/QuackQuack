@@ -269,10 +269,10 @@ namespace QuackQuack.Systems.Upgrades
             if (weapons.ContainsKey(id))
             {
                 if (evolutionResults.Contains(id) || build.Evolutions.ContainsKey(id)) return false;
-                return build.Weapons.TryGetValue(id, out int level) ? level < BuildState.WeaponMaxLevel : build.Weapons.Count < BuildState.SlotLimit;
+                return build.Weapons.TryGetValue(id, out int level) ? level < BuildState.WeaponMaxLevel : build.CanAddWeapon(id);
             }
             if (passives.TryGetValue(id, out var passive))
-                return build.Passives.TryGetValue(id, out int level) ? level < passive.MaxLevel : build.Passives.Count < BuildState.SlotLimit;
+                return build.Passives.TryGetValue(id, out int level) ? level < passive.MaxLevel : build.CanAddPassive(id);
             if (evolutions.TryGetValue(id, out var evolution))
                 return build.Weapons.TryGetValue(evolution.BaseWeapon.Id, out int level) &&
                     evolution.CanEvolve(evolution.BaseWeapon.Id, level, build.Passives.Keys) && !build.Weapons.ContainsKey(evolution.ResultWeapon.Id);

@@ -103,6 +103,33 @@ namespace QuackQuack.Tests.EditMode
             Assert.That(second.Weapons.Keys,Is.EquivalentTo(new[]{"other-primary"}));Assert.That(second.RerollsRemaining,Is.EqualTo(2));Assert.That(second.BanishRemaining,Is.EqualTo(1));
         }
 
+        [Test] public void CapacityQueriesDoNotMutateInventoryHistoryOrResources()
+        {
+            var build=New();int history=build.History.Count;
+            Assert.That(build.WeaponCapacity,Is.EqualTo(4));
+            Assert.That(build.CanAddWeapon(Primary),Is.False);Assert.That(build.CanAddWeapon(null),Is.False);
+            Assert.That(build.CanAddWeapon("bumerangue"),Is.True);Assert.That(build.CanAddPassive("p0"),Is.True);
+            Assert.That(build.Weapons.Count,Is.EqualTo(1));Assert.That(build.Passives,Is.Empty);Assert.That(build.History.Count,Is.EqualTo(history));
+            FillWeapons(build);FillPassives(build);history=build.History.Count;
+            for(int i=0;i<10;i++){Assert.That(build.CanAddWeapon("fifth"),Is.False);Assert.That(build.CanAddPassive("p6"),Is.False);}
+            Assert.That(build.History.Count,Is.EqualTo(history));Assert.That(build.RerollsRemaining,Is.EqualTo(2));Assert.That(build.BanishRemaining,Is.EqualTo(1));
+        }
+
+        [Test] public void AdditionalEvolutionCannotStealTheCurrentOrFormerPrimaryIdentity()
+        {
+            var build=New();build.TryAddWeapon("bumerangue");build.TryAddPassive("p0");MaxWeapon(build,Primary);MaxWeapon(build,"bumerangue");
+            int history=build.History.Count;
+            Assert.That(build.TryEvolveWeapon("bumerangue","p0",Primary),Is.False);
+            Assert.That(build.History.Count,Is.EqualTo(history));Assert.That(PrimaryId(build),Is.EqualTo(Primary));
+            Assert.That(build.TryEvolveWeapon(Primary,"p0","primary-evolved"),Is.True);history=build.History.Count;
+            Assert.That(build.TryEvolveWeapon("bumerangue","p0",Primary),Is.False);
+            Assert.That(build.History.Count,Is.EqualTo(history));Assert.That(PrimaryId(build),Is.EqualTo("primary-evolved"));
+            Assert.That(build.TryEvolveWeapon("bumerangue","p0","additional-evolved"),Is.True);
+            Assert.That(build.Weapons.Count,Is.EqualTo(2));Assert.That(PrimaryId(build),Is.EqualTo("primary-evolved"));
+            Assert.That(build.TryAddWeapon("ovos"),Is.True);Assert.That(build.TryAddWeapon("aura"),Is.True);
+            Assert.That(build.TryAddWeapon("fifth"),Is.False);Assert.That(build.Passives.Keys,Is.EquivalentTo(new[]{"p0"}));
+        }
+
         [Test] public void BoomerangIsOfferedAndAcquiredOnceRatherThanGrantedInitially()
         {
             var build=New();using(var catalog=new SlotTestCatalog(false))using(var system=catalog.Bind(build))

@@ -570,3 +570,24 @@ QuackRecoveryDenied; não cria AttackId/onda, consumo ou entrada pendente.
 GameplayHudComposition controla a assinatura. GameplayHud guarda apenas instante
 de início do pulso vermelho e cores normais para restaurar em 0,28 s ou ao
 desativar/desvincular; apresentação local não altera clocks, barra lógica ou save.
+
+## Incremento T018 — slots reservados e evolução
+
+BuildState passa a distinguir o construtor legado vazio (seis armas/seis passivas)
+do construtor com principal explícito (principal N1 + três adicionais/seis passivas).
+WeaponCapacity é imutável por instância; AdditionalWeaponCapacity e PassiveCapacity
+são limites separados. PrimaryWeaponId representa o ID atualmente equipado nesse
+papel e muda para o resultado quando o principal evolui. Evolutions preserva a
+origem; armas adicionais evoluídas não podem tomar o principal atual ou sua origem.
+
+Inventários, evoluções, níveis, histórico e recursos continuam no mesmo BuildState
+com views somente leitura. Consultas CanAddWeapon/CanAddPassive não mudam estado;
+UpgradeSystem usa essas consultas apenas na elegibilidade de aquisição. Evoluir
+preserva a quantidade de slots; recusas preservam histórico/recursos/identidade.
+SlotLimit continua seis para compatibilidade de modo/buffers legados, não limita
+a build reservada nem reduz passivas. A composição de produção só muda na T019.
+
+O schema já distingue PrimaryWeaponId/evoluções no snapshot de produto 4/6.
+Os adapters da T021 ainda precisam reconstituir identidade, níveis, histórico e
+recursos sem executar novamente o caminho de nova partida. Esta entrega não
+adiciona um caminho de importação nem transforma a build legada em save completo.
