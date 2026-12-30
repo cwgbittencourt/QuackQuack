@@ -8,6 +8,8 @@ namespace QuackQuack.Core.Combat
         public float Capacity { get; private set; }
         public float Current { get; private set; }
         public bool IsFull => Current >= Capacity;
+        internal void RestoreReserve(float current)
+        {if(float.IsNaN(current)||float.IsInfinity(current)||current>Capacity)throw new ArgumentOutOfRangeException(nameof(current));Current=current;}
         private readonly float landRecovery, waterRecovery;
         public BreathSystem(float capacity, float landRecovery, float waterRecovery)
         {

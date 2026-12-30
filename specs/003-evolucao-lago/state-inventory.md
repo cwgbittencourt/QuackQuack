@@ -644,3 +644,32 @@ fim da partida/desativação oculta o indicador. Não serializar a view como out
 produtor nem alterar lastFacing para acomodar a animação. O pulso frontal agora
 tem três contornos adicionais reutilizados e curvas de espessura afiladas;
 continuam derivados dos mesmos dados de setor/idade, sem novos acertos.
+
+## Incremento T021 — adapter concreto de principal/build
+
+[PrimaryBuildSnapshotAdapter](../../Assets/QuackQuack/Systems/Save/PrimaryBuildSnapshotAdapter.cs)
+é participante Actors do registry. Exporta via APIs dos produtores, sem reflexão,
+eventos ou RNG draws. A captura viva vinculada ao coordenador exige IsFrozen.
+O envelope/descritores/counters e o mapa de identidades duráveis vêm da composição.
+Ator restaurado permanece privado/inativo até a preparação completa.
+
+| Produtor | Dados concretos adicionados/ligados ao DTO | Recomposição/limite |
+|---|---|---|
+| PrimaryAttackState / PlayerController | contador, lock/tick, cooldown, facing/onda, clock local/nextQuack; vida/fôlego/capacidade, terreno/slow/invulnerabilidade, pose/escala/movimento | sem ações de gameplay; velocidade fica pendente enquanto pausado e é aplicada uma vez ao retomar; awaitingRestoredNeutral é N, inicializado em toda carga |
+| QuackSystem | SessionPrimaryHit por TargetEntityId: payload e flags de projétil/colisão/notificação | runtime IDs novos vinculados após criação dos atores; ondas manuais síncronas não são reexecutadas |
+| BuildState | Changes com Kind/ItemId/PreviousId/Level, níveis/ordem, evolução, principal e recursos | construção destacada, sem replay; mantém cache de evolução e capacidade 4/6 |
+| ExperienceState / UpgradeSystem | HasExperienceState, thresholds/XP/nível, níveis pendentes, CurrentOfferId aberto/fechado, candidatos atuais e de nível, ofertas/banidos, resoluções e RNG | importação direta sem GenerateOffer/Confirm/XP; BanishedOut distingue fechamento por banimento do contador de PULAR explícito |
+| RelicLoadout | equipado/desbloqueado e Version | atribuição validada, sem Unlock/Equip e sem bônus cumulativo |
+| WeaponRunner | SessionWeaponScheduler com clock/tick/correlação/facing/capacidade/historyVersion e slots com índice/nível/Next | cache desatualizado entre escolha e tick é preservado; projéteis ativos exigem seu participante para PausedReady |
+
+SessionRestoreContext passa a manter mapas transitórios de ID durável→runtime,
+callbacks diferidos de relacionamento e recursos privados descartáveis. São R/N,
+não estado serializado. Relacionamentos são vinculados sob guards, após Restore
+de todos e antes de ValidateRestored. Falha ou Dispose descarta o grafo privado;
+ownership de um ator já existente não é transferido por uma factory inválida.
+
+Metadados Player de outros participantes são preservados no export: região,
+fontes de atributos, modificadores/efeitos, knockback e ordinal de dano. Continuam
+dependendo dos adapters próprios. Não há descodificação/arquivo, migração,
+composição de mundo/UI ou promessa de save completo nesta entrega. Detalhes,
+reproduções e evidências em [T021](test-report-t021.md).

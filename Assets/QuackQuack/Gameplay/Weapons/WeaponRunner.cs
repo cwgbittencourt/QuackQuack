@@ -81,6 +81,31 @@ namespace QuackQuack.Gameplay.Weapons
         public UpgradeSystem Upgrades { get; set; }
         public Vector2 Facing { get; set; } = Vector2.right;
         public int ActiveProjectileCount => active == null ? 0 : active.Count;
+        public SessionWeaponScheduler ExportSchedule()
+        {
+            if(!initialized)throw new InvalidOperationException("No weapon scheduler to capture.");
+            var saved=new List<SessionWeaponSlot>();
+            for(int i=0;i<slots.Length;i++)if(slots[i].Definition!=null)
+                saved.Add(new SessionWeaponSlot{Index=i,ContentId=slots[i].Definition.Id,Level=slots[i].Level,Next=slots[i].Next});
+            return new SessionWeaponScheduler{Clock=clock,Tick=tick,Correlation=correlation,FacingX=Facing.x,FacingY=Facing.y,
+                HistoryVersion=historyVersion,Capacity=capacity,ActiveProjectiles=ActiveProjectileCount,Slots=saved.ToArray()};
+        }
+        public void RestoreSchedule(SessionWeaponScheduler saved)
+        {
+            if(!initialized||gameObject.activeInHierarchy||active.Count!=0)throw new InvalidOperationException("Schedule restore requires a fresh inactive runner.");
+            SnapshotValue.Require(saved!=null&&saved.Clock>=0&&!double.IsInfinity(saved.Clock)&&saved.Tick>=0&&saved.Correlation>=0&&saved.Capacity==capacity&&
+                saved.HistoryVersion>=-1&&saved.HistoryVersion<=build.History.Count&&saved.Slots!=null&&saved.Slots.Length<=slots.Length,"Invalid weapon schedule.");
+            var restored=new Slot[slots.Length];var used=new HashSet<int>();var ids=new HashSet<string>();
+            foreach(var item in saved.Slots)
+            {
+                SnapshotValue.Require(item!=null&&item.Index>=0&&item.Index<slots.Length&&used.Add(item.Index)&&item.ContentId!=null&&ids.Add(item.ContentId)&&
+                    catalog.TryGetValue(item.ContentId,out var definition)&&item.Level>=1&&item.Level<=definition.LevelCount&&
+                    item.Next>=0&&!double.IsInfinity(item.Next)&&!IsManualPrimary(item.ContentId),"Invalid scheduled slot.");
+                restored[item.Index]=new Slot{Definition=catalog[item.ContentId],Level=item.Level,Next=item.Next};
+            }
+            var facing=new Vector2(SnapshotValue.Single(saved.FacingX),SnapshotValue.Single(saved.FacingY));
+            Array.Copy(restored,slots,slots.Length);clock=saved.Clock;tick=saved.Tick;correlation=saved.Correlation;Facing=facing;historyVersion=saved.HistoryVersion;
+        }
         private static ContactFilter2D TargetFilter => new ContactFilter2D { useTriggers = true, useLayerMask = true, layerMask = 1 << 9 };
         private static ContactFilter2D TravelFilter => new ContactFilter2D { useTriggers = true, useLayerMask = true, layerMask = (1 << 8) | (1 << 9) };
 

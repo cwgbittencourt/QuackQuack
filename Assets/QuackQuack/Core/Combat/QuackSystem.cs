@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using System.Linq;
+using QuackQuack.Core.Run;
 
 namespace QuackQuack.Core.Combat
 {
@@ -22,6 +24,30 @@ namespace QuackQuack.Core.Combat
         private readonly HashSet<int> emittedCollisions = new HashSet<int>(512);
         public long WaveId { get; private set; }
         public event Action<CombatEvent> Resolved;
+        public SessionPrimaryHit[] ExportHits(Func<int,long> stableId)
+        {
+            if(stableId==null)throw new ArgumentNullException(nameof(stableId));
+            var result=hits.Select(p=>new SessionPrimaryHit{TargetEntityId=stableId(p.Key),Damage=p.Value.Damage,Knockback=p.Value.Knockback,
+                InterruptSeconds=p.Value.InterruptSeconds,Critical=p.Value.Critical,Projectile=projectiles.Contains(p.Key),
+                Collided=collisions.Contains(p.Key),HitEmitted=emittedHits.Contains(p.Key),CollisionEmitted=emittedCollisions.Contains(p.Key)}).ToArray();
+            SnapshotValue.Require(result.All(h=>h.TargetEntityId>0)&&result.Select(h=>h.TargetEntityId).Distinct().Count()==result.Length,"Missing/aliased durable hit identity.");return result;
+        }
+        public static QuackSystem Restore(long wave,SessionPrimaryHit[] saved,Func<long,int> runtimeId)
+        {
+            SnapshotValue.Require(wave>=0&&saved!=null&&saved.Length<=512&&(saved.Length==0||wave>0)&&runtimeId!=null,"Invalid saved wave.");
+            var result=new QuackSystem();result.WaveId=wave;
+            var identities=new HashSet<long>();
+            foreach(var h in saved)
+            {
+                SnapshotValue.Require(h!=null&&h.TargetEntityId>0&&identities.Add(h.TargetEntityId)&&NonNegative(h.Damage)&&NonNegative(h.Knockback)&&NonNegative(h.InterruptSeconds)&&
+                    (!h.CollisionEmitted||h.Collided)&&(!h.Collided||!h.Projectile),"Invalid hit history.");
+                int id=runtimeId(h.TargetEntityId);SnapshotValue.Require(id!=0,"Unresolved hit target.");
+                result.hits.Add(id,new QuackHit(h.Damage,h.Knockback,h.InterruptSeconds,h.Critical));
+                if(h.Projectile)result.projectiles.Add(id);if(h.Collided)result.collisions.Add(id);
+                if(h.HitEmitted)result.emittedHits.Add(id);if(h.CollisionEmitted)result.emittedCollisions.Add(id);
+            }
+            return result;
+        }
 
         public void BeginWave(long id)
         {
@@ -48,6 +74,9 @@ namespace QuackQuack.Core.Combat
             return true;
         }
         public bool TryCollision(int target) => hits.ContainsKey(target) && !projectiles.Contains(target) && collisions.Add(target);
+        // Bound actors own damage publication (and may reject it). Do not allow the
+        // legacy feedback path to publish that resolved attempt again after capture/load.
+        public bool MarkHitEventsHandled(int target) => hits.ContainsKey(target)&&emittedHits.Add(target);
 
         /// <summary>
         /// Call after applying the accepted hit (or eligible reflection) to runtime state.

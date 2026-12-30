@@ -27,6 +27,11 @@ custo fixo 40; não neutralizar seu benefício por um contador obrigatório.
 Recuperação/alteração de capacidade não autoriza desbloquear no mesmo tick.
 Um novo acionamento sempre exige nova borda do comando, inclusive após carregar.
 
+Implementação T021: o dano manual é síncrono; sua última onda conserva ordinal,
+payload e deduplicação por TargetEntityId em SessionPrimaryHit. Não há onda de
+gameplay prolongada para reiniciar. Pulsos de apresentação e ataques automáticos
+ativos exigem os adapters/restorers próprios na cobertura T061/T068–T069.
+
 ## 2. BuildPolicy / BuildState / UpgradeResolution
 
 PrimaryWeaponId reservado, AdditionalWeaponCapacity=3, PassiveCapacity=6;
@@ -38,6 +43,12 @@ como estágio máximo para repulsão, sem voltar ao disparo automático.
 OpenOffer.Candidates admite 0..3 itens. Zero representa uma oferta PULAR ainda
 aberta, sem conteúdo ou confirmação inventados; guardar ID e manter a resolução
 pendente. Validar o snapshot não fecha nem preenche essa oferta.
+
+Implementação T021: Changes conserva o histórico estrutural da build, distinto
+de ChoiceHistory. BanishedOut diferencia fechamento sem escolha por banir a
+última carta de um PULAR explícito (SkipsUsed). HasExperienceState distingue XP
+ainda não inicializado; CurrentOfferId preserva também a referência atual já
+fechada. CandidateIds/LevelCandidateIds mantêm suas ordens sem sortear no load.
 
 UpgradeResolution: Manual/Automatic, oferta/offerId, candidatos em ordem estável,
 itens banidos, escolha/skip aceito uma vez e RNG dedicado. Armas fechadas não

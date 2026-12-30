@@ -21,6 +21,16 @@ namespace QuackQuack.Core.Run
             }
         }
         public BreathSystem Breath { get; }
+        public static PlayerState Restore(SessionPlayer saved,float landRecovery,float waterRecovery,double elapsed)
+        {
+            if(saved==null)throw new ArgumentNullException(nameof(saved));
+            var health=SnapshotValue.Single(saved.Health);var maximum=SnapshotValue.Single(saved.MaxHealth);
+            var breath=SnapshotValue.Single(saved.Breath);var capacity=SnapshotValue.Single(saved.MaxBreath);
+            SnapshotValue.Require(health>=0&&health<=maximum&&breath<=capacity&&(breath>0||saved.PrimaryAttack.RecoveryLocked),"Invalid saved resources.");
+            SnapshotValue.Require(saved.InvulnerabilityRemaining>=0&&!double.IsInfinity(saved.InvulnerabilityRemaining)&&elapsed>=0&&!double.IsInfinity(elapsed),"Invalid invulnerability clock.");
+            var result=new PlayerState(maximum,capacity,landRecovery,waterRecovery){Health=health,Terrain=saved.Terrain,InvulnerableUntil=elapsed+saved.InvulnerabilityRemaining};
+            result.Breath.RestoreReserve(breath);return result;
+        }
         public PlayerState(float health, float breathCapacity, float landRecovery, float waterRecovery)
         {
             if (float.IsNaN(health) || float.IsInfinity(health) || health <= 0)

@@ -39,6 +39,15 @@ namespace QuackQuack.Core.Progression
             UnlockedIds = unlocked.AsReadOnly(); EquippedIds = equipped.AsReadOnly();
         }
         public bool IsUnlocked(string id) => id != null && unlocked.Contains(id);
+        public void Restore(SessionBuild saved)
+        {
+            SnapshotValue.Require(saved!=null&&saved.UnlockedRelicIds!=null&&saved.RelicIds!=null&&saved.RelicIds.Length<=SlotLimit,"Invalid relic loadout.");
+            var known=new HashSet<string>(StringComparer.Ordinal);var selected=new HashSet<string>(StringComparer.Ordinal);
+            foreach(string id in saved.UnlockedRelicIds)SnapshotValue.Require(id!=null&&definitions.ContainsKey(id)&&known.Add(id),"Invalid unlocked relic.");
+            foreach(string id in saved.RelicIds)SnapshotValue.Require(id!=null&&known.Contains(id)&&selected.Add(id),"Invalid equipped relic.");
+            int version=SnapshotValue.Int(saved.RelicLoadoutVersion);
+            unlocked.Clear();unlocked.AddRange(saved.UnlockedRelicIds);equipped.Clear();equipped.AddRange(saved.RelicIds);Version=version;
+        }
         public bool IsEquipped(string id) => id != null && equipped.Contains(id);
         public bool Unlock(string id)
         {

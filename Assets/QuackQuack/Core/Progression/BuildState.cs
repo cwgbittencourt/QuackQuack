@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.Linq;
+using QuackQuack.Core.Run;
 
 namespace QuackQuack.Core.Progression
 {
@@ -125,5 +127,35 @@ namespace QuackQuack.Core.Progression
         }
 
         private static bool ValidId(string id) => !string.IsNullOrWhiteSpace(id);
+        public SessionBuild Export()
+        {
+            return new SessionBuild {PrimaryWeaponId=PrimaryWeaponId??"",RerollsRemaining=RerollsRemaining,BanishesRemaining=BanishRemaining,
+                Weapons=weapons.Select(p=>new SessionItem{ContentId=p.Key,Level=p.Value}).ToArray(),
+                Passives=passives.Select(p=>new SessionItem{ContentId=p.Key,Level=p.Value}).ToArray(),
+                Evolutions=evolutions.Select(p=>new SessionEvolution{SourceWeaponId=p.Key,ResultWeaponId=p.Value,IsPrimary=p.Value==PrimaryWeaponId}).ToArray(),
+                Changes=history.Select(c=>new SessionBuildChange{Kind=c.Kind,ItemId=c.ItemId,PreviousId=c.PreviousId??"",Level=c.Level}).ToArray()};
+        }
+        public static BuildState Restore(SessionBuild saved)
+        {
+            SnapshotValue.Require(saved!=null&&saved.Weapons!=null&&saved.Passives!=null&&saved.Evolutions!=null&&saved.Changes!=null,"Missing build.");
+            SnapshotValue.Require(saved.Weapons.Length>0&&saved.Weapons.Length<=4&&saved.Passives.Length<=PassiveCapacity&&saved.Changes.Length<=1024,"Invalid build size.");
+            var result=new BuildState(saved.PrimaryWeaponId);result.weapons.Clear();result.history.Clear();
+            foreach(var item in saved.Weapons){SnapshotValue.Require(item!=null&&ValidId(item.ContentId)&&item.Level>=1&&item.Level<=5,"Invalid weapon.");result.weapons.Add(item.ContentId,item.Level);}
+            foreach(var item in saved.Passives){SnapshotValue.Require(item!=null&&ValidId(item.ContentId)&&item.Level>=1&&item.Level<=5&&!result.weapons.ContainsKey(item.ContentId),"Invalid passive.");result.passives.Add(item.ContentId,item.Level);}
+            SnapshotValue.Require(result.weapons.ContainsKey(saved.PrimaryWeaponId),"Missing reserved primary.");
+            foreach(var e in saved.Evolutions)
+            {
+                SnapshotValue.Require(e!=null&&ValidId(e.SourceWeaponId)&&!result.weapons.ContainsKey(e.SourceWeaponId)&&result.weapons.TryGetValue(e.ResultWeaponId,out int level)&&level==5,"Invalid evolution.");
+                result.evolutions.Add(e.SourceWeaponId,e.ResultWeaponId);SnapshotValue.Require(result.evolvedResults.Add(e.ResultWeaponId),"Duplicate evolution result.");
+                SnapshotValue.Require(e.IsPrimary==(e.ResultWeaponId==saved.PrimaryWeaponId),"Invalid primary evolution flag.");
+            }
+            foreach(var c in saved.Changes)
+            {
+                SnapshotValue.Require(c!=null&&Enum.IsDefined(typeof(BuildChangeKind),c.Kind)&&ValidId(c.ItemId)&&c.Level>=1&&c.Level<=5,"Invalid build history.");
+                result.history.Add(new BuildChange(c.Kind,c.ItemId,c.Level,string.IsNullOrEmpty(c.PreviousId)?null:c.PreviousId));
+            }
+            result.RerollsRemaining=SnapshotValue.Int(saved.RerollsRemaining);result.BanishRemaining=SnapshotValue.Int(saved.BanishesRemaining);
+            SnapshotValue.Require(result.RerollsRemaining<=2&&result.BanishRemaining<=1,"Invalid upgrade resources.");return result;
+        }
     }
 }

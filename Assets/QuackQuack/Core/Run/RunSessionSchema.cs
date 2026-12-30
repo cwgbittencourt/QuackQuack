@@ -140,6 +140,13 @@ namespace QuackQuack.Core.Run
             Require(attack.UsesInSequence>=0,"Invalid primary use counter.");
             NonNegative(attack.RemainingCooldown); Finite(attack.LastFacingX,attack.LastFacingY);
             NonNegative(attack.SimulationTick); NonNegative(attack.RecoveryLockedTick); graph.AttackOrdinal(attack.AttackOrdinal);
+            var primaryIds=new HashSet<long>();
+            foreach(var hit in Items(attack.Hits,"HitIds"))
+            {
+                Positive(hit.TargetEntityId);Require(hit.TargetEntityId!=player.EntityId&&primaryIds.Add(hit.TargetEntityId),"Invalid/duplicate primary hit identity.");graph.Reference(hit.TargetEntityId);
+                NonNegative(hit.Damage);NonNegative(hit.Knockback);NonNegative(hit.InterruptSeconds);
+                Require((!hit.CollisionEmitted||hit.Collided)&&(!hit.Collided||!hit.Projectile),"Invalid primary hit flags.");
+            }
             foreach(var wave in Items(attack.Waves,"Areas")) Area(wave,graph);
         }
 
@@ -195,6 +202,16 @@ namespace QuackQuack.Core.Run
         {
             Require(build!=null && progression!=null,"Missing build/progression.");
             Id(build.PrimaryWeaponId); var weapons=Items(build.Weapons); var passives=Items(build.Passives);
+            foreach(var change in Items(build.Changes,"ChoiceHistory"))
+            {Defined(change.Kind);Id(change.ItemId);OptionalId(change.PreviousId);Require(change.Level>=1&&change.Level<=5,"Invalid build history level.");}
+            if(build.Scheduler!=null)
+            {
+                var schedule=build.Scheduler;NonNegative(schedule.Clock);NonNegative(schedule.Tick);graph.AttackOrdinal(schedule.Correlation);
+                Finite(schedule.FacingX,schedule.FacingY);Require(schedule.Capacity>0&&schedule.Capacity<=128&&schedule.ActiveProjectiles>=0&&schedule.ActiveProjectiles<=schedule.Capacity,"Invalid scheduler budget.");
+                var indices=new HashSet<int>();var scheduledIds=new HashSet<string>();
+                foreach(var slot in Items(schedule.Slots))
+                {Id(slot.ContentId);Require(indices.Add(slot.Index)&&slot.Index>=0&&slot.Index<6&&scheduledIds.Add(slot.ContentId)&&slot.Level>=1&&slot.Level<=5,"Invalid schedule slot.");NonNegative(slot.Next);}
+            }
             Require(weapons.Length>0 && weapons.Length<=4 && passives.Length<=6,"Invalid build capacity.");
             var equipped=new HashSet<string>(StringComparer.Ordinal);
             foreach(var item in weapons) { Item(item); Require(equipped.Add(item.ContentId),"Duplicate weapon."); }
@@ -214,9 +231,10 @@ namespace QuackQuack.Core.Run
             foreach(string relic in build.RelicIds)Require(unlocked.Contains(relic),"Equipped relic is not unlocked in this session.");
             var offers=new HashSet<string>(StringComparer.Ordinal); long previous=0;
             foreach(var choice in Items(build.ChoiceHistory,"ChoiceHistory"))
-            { Id(choice.OfferId); Require(offers.Add(choice.OfferId),"Choice resolved more than once."); OptionalId(choice.ContentId); Require(choice.Skipped== (choice.ContentId.Length==0),"Invalid skipped choice."); Require(choice.Ordinal>previous,"Choice history out of order."); previous=choice.Ordinal; }
+            { Id(choice.OfferId); Require(offers.Add(choice.OfferId),"Choice resolved more than once."); OptionalId(choice.ContentId); Require(choice.Skipped== (choice.ContentId.Length==0)&&(!choice.BanishedOut||choice.Skipped),"Invalid skipped choice."); Require(choice.Ordinal>previous,"Choice history out of order."); previous=choice.Ordinal; }
             foreach(var clock in Items(build.WeaponClocks)) { Id(clock.ContentId); Require(equipped.Contains(clock.ContentId),"Clock of unequipped weapon."); NonNegative(clock.RemainingCooldown); graph.AttackOrdinal(clock.AttackOrdinal); }
             NonNegative(progression.Experience); Positive(progression.Level); Positive(progression.NextOfferOrdinal); Defined(progression.UpgradeMode);
+            OptionalId(progression.CurrentOfferId);Strings(progression.LevelCandidateIds,true);
             long threshold=0;
             foreach(long value in Required(progression.ExperienceThresholds)) { Require(value>threshold,"Invalid XP curve."); threshold=value; }
             ValidateCollectionCount("PendingLevels",Required(progression.PendingLevels).LongLength);

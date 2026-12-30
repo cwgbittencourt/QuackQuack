@@ -15,7 +15,7 @@ namespace QuackQuack.Systems.Save
 
     /// <summary>Callbacks are synchronous, read-only during export/preflight, and must not publish events.
     /// Restore stages resources privately; Rollback must undo even a partially failed Restore.
-    /// Actual producer adapters and whole-world activation belong to subsequent tasks.</summary>
+    /// Producer adapters supply concrete state; whole-world activation belongs to the session composition.</summary>
     public interface ISessionSnapshotParticipant
     {
         string ParticipantId { get; }
@@ -30,6 +30,29 @@ namespace QuackQuack.Systems.Save
     /// <summary>Owns the detached snapshot supplied by the caller. Never pass a live/shared mutable DTO.</summary>
     public sealed class SessionRestoreContext : IDisposable
     {
+        private readonly Dictionary<long,int> runtimeIds=new Dictionary<long,int>();
+        private readonly HashSet<int> boundRuntimeIds=new HashSet<int>();
+        private readonly List<Action> relationships=new List<Action>();
+        private readonly List<IDisposable> resources=new List<IDisposable>();
+        private bool linking;
+        public void BindRuntimeEntity(long entityId,int runtimeId)
+        {
+            if(Phase!=SessionRestorePhase.Restoring||runtimeId==0||!Array.Exists(Snapshot.Payload.Entities,e=>e.EntityId==entityId)||runtimeIds.ContainsKey(entityId)||boundRuntimeIds.Contains(runtimeId))
+                throw new ArgumentException("Invalid/aliased runtime entity binding.");
+            runtimeIds.Add(entityId,runtimeId);boundRuntimeIds.Add(runtimeId);
+        }
+        public int ResolveRuntimeEntity(long entityId)
+        {
+            if(Phase==SessionRestorePhase.Failed||Phase==SessionRestorePhase.Disposed||!runtimeIds.TryGetValue(entityId,out int value))
+                throw new ArgumentException("Unresolved durable entity: "+entityId);
+            return value;
+        }
+        public void DeferRelationships(Action bind)
+        {if(Phase!=SessionRestorePhase.Restoring||linking||bind==null)throw new InvalidOperationException("Relationships must be scheduled during restore.");relationships.Add(bind);}
+        public void Own(IDisposable resource)
+        {if(Phase!=SessionRestorePhase.Restoring||resource==null||resources.Contains(resource))throw new InvalidOperationException("Invalid staged owner.");resources.Add(resource);}
+        internal void ResolveRelationships()
+        {linking=true;try{foreach(var bind in relationships)bind();}finally{relationships.Clear();linking=false;}}
         public SaveEnvelope Snapshot { get; }
         public RunState Run { get; }
         public SimulationRandomStreams RandomStreams { get; }
@@ -47,7 +70,14 @@ namespace QuackQuack.Systems.Save
             for(int i=0;i<count;i++){ids[i]=source.Entities[i].EntityId;owners[i]=source.Entities[i].OwnerEntityId;targets[i]=source.Entities[i].TargetEntityId;}
             Identities=new SimulationIdentity(new Guid(snapshot.SessionId),source.NextEntityId,source.NextAttackOrdinal,source.NextEventOrdinal,ids,owners,targets);
         }
-        public void Dispose(){Pools.Dispose();if(Phase!=SessionRestorePhase.Failed)Phase=SessionRestorePhase.Disposed;}
+        public void Dispose()
+        {
+            var failures=new List<Exception>();
+            for(int i=resources.Count-1;i>=0;i--)try{resources[i].Dispose();}catch(Exception e){failures.Add(e);}
+            resources.Clear();relationships.Clear();runtimeIds.Clear();boundRuntimeIds.Clear();
+            try{Pools.Dispose();}finally{if(Phase!=SessionRestorePhase.Failed)Phase=SessionRestorePhase.Disposed;}
+            if(failures.Count>0)throw new AggregateException("Staged restore cleanup failed.",failures);
+        }
     }
 
     /// <summary>Thread-affine registry with an explicit, exact participant manifest.
@@ -135,6 +165,7 @@ namespace QuackQuack.Systems.Save
                         if(inactiveBootstrap!=null){inactiveBootstrap.ConfigureRestore(context);configured=true;}
                         context.Phase=SessionRestorePhase.Restoring;
                         foreach(var entry in entries){touched.Add(entry);entry.Value.Restore(context);}
+                        context.ResolveRelationships();
                         context.Phase=SessionRestorePhase.ValidatingRestored;
                         foreach(var entry in entries)entry.Value.ValidateRestored(context);
                         RunSessionSchema.ValidateDomain(ownedSnapshot,contentRevision,generatorVersion);

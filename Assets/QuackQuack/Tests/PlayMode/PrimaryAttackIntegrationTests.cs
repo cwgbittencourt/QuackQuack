@@ -49,6 +49,21 @@ namespace QuackQuack.Tests.PlayMode
         private T StateValue<T>(string name)
         {var member=State.GetType().GetProperty(name);Assert.That(member,Is.Not.Null,"T017_CONTRACT: "+name);return (T)member.GetValue(State);}
         private float Cost=>(float)typeof(PlayerController).GetProperty("PrimaryAttackCost").GetValue(rig.Player);
+        [Test] public void SnapshotRoundTripKeepsTheFourthPositiveUseWithoutInventingAPenalty()
+        {
+            rig.Dispose();rig=new PrimaryIntegrationRig(true,true);
+            for(int i=0;i<5;i++)rig.Choose("pulmao-poderoso");rig.Tick(false);rig.Player.State.Breath.RecoverAtRate(1,1000);
+            for(int use=0;use<3;use++){if(use>0)for(int i=0;i<16;i++)rig.Tick(false);Assert.That(rig.Player.ActivateQuack(),Is.True);}
+            for(int i=0;i<16;i++)rig.Tick(false);rig.Player.State.Breath.RecoverAtRate(1,30);
+            Assert.That(rig.Player.ActivateQuack(),Is.True);Assert.That(rig.Player.State.Breath.Current,Is.GreaterThan(0));
+            using(var restored=new PrimaryRoundTrip(rig))
+            {
+                Assert.That(restored.Adapter.RestoredPlayer.PrimaryAttack.UsesInSequence,Is.EqualTo(4));
+                Assert.That(restored.Adapter.RestoredPlayer.PrimaryAttack.RecoveryLocked,Is.False);
+                Assert.That(restored.Adapter.RestoredPlayer.State.Breath.Current,Is.EqualTo(rig.Player.State.Breath.Current));
+                Assert.That(restored.Events,Is.Zero);
+            }
+        }
         private void Pulse(InputSource source=InputSource.Keyboard)
         {rig.Commands.Next=new PlayerCommand(Vector2.zero,true,source:source);rig.Tick();}
         private void Ready()
@@ -376,7 +391,7 @@ namespace QuackQuack.Tests.PlayMode
     {
         public const string Primary="quack-frontal";
         public readonly PrototypeBuildCatalog Catalog;
-        public readonly BuildState Build=new BuildState();
+        public readonly BuildState Build;
         public readonly RunState Run=new RunState(42);
         public readonly PlayerController Player;
         public readonly WeaponRunner Runner;
@@ -394,13 +409,14 @@ namespace QuackQuack.Tests.PlayMode
         public EvolutionDefinition Recipe=>Catalog.Evolutions.Single(e=>e.BaseWeapon.Id==Primary);
         public WeaponDefinition Definition=>Catalog.GetAllWeapons().Single(w=>Build.Weapons.ContainsKey(w.Id));
         public EffectiveAttributes Stats=>Upgrades.ResolveWeaponAttributes(Definition,Build.Weapons[Definition.Id],TerrainType.Land,Player.Relics);
-        public PrimaryIntegrationRig(bool manual)
+        public PrimaryIntegrationRig(bool manual,bool reserved=false)
         {
+            Build=reserved?new BuildState(Primary):new BuildState();
             try
             {
             Catalog=Load<PrototypeBuildCatalog>("Catalogs/PrototypeBuildCatalog.asset");Assert.That(Catalog.IsValid(out var reason),Is.True,reason);
             character=Object.Instantiate(Load<CharacterDefinition>("Characters/Pato.asset"));
-            Assert.That(Build.TryAddWeapon(Primary),Is.True);Run.TryTransition(RunPhase.Playing);
+            if(!reserved)Assert.That(Build.TryAddWeapon(Primary),Is.True);Run.TryTransition(RunPhase.Playing);
             Upgrades=new UpgradeSystem(42,Build,Catalog.GetAllWeapons(),Catalog.Passives,Catalog.Evolutions);Upgrades.BindRun(Run);
             root=new GameObject("T015 component integration");var playerRoot=new GameObject("Pato");playerRoot.transform.SetParent(root.transform);playerRoot.SetActive(false);
             Player=playerRoot.AddComponent<PlayerController>();Player.Upgrades=Upgrades;

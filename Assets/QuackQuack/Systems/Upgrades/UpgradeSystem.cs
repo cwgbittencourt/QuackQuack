@@ -7,6 +7,7 @@ using QuackQuack.Content.Weapons;
 using QuackQuack.Core.Progression;
 using QuackQuack.Core.Run;
 using QuackQuack.Core.Shared;
+using System.Linq;
 
 namespace QuackQuack.Systems.Upgrades
 {
@@ -40,6 +41,7 @@ namespace QuackQuack.Systems.Upgrades
         private ExperienceState experience;
         private string[] levelCandidates;
         private int pendingLevels;
+        private readonly List<SessionChoice> resolutions=new List<SessionChoice>();
         private readonly float[] passiveBonuses = new float[6];
         private int attributeHistory = -1;
         public int Experience => experience == null ? 0 : experience.Experience;
@@ -247,7 +249,7 @@ namespace QuackQuack.Systems.Upgrades
             if (!IsOpen(offerId) || !IsOffered(choiceId) || BanishRemaining == 0 || !build.TryUseBanish()) return false;
             banished.Add(choiceId);
             var choices = SelectChoices();
-            if (choices.Count == 0) Resolve();
+            if (choices.Count == 0) Resolve(banishedOut:true);
             else { CloseCurrent(); Publish(NextId(), choices); }
             return true;
         }
@@ -319,8 +321,10 @@ namespace QuackQuack.Systems.Upgrades
             CurrentOffer = CurrentOffer.Close();
             offers[CurrentOffer.OfferId] = CurrentOffer;
         }
-        private void Resolve(UpgradeConfirmation? confirmation = null)
+        private void Resolve(UpgradeConfirmation? confirmation = null,bool banishedOut=false)
         {
+            resolutions.Add(new SessionChoice{OfferId=CurrentOffer.OfferId,ContentId=confirmation.HasValue?confirmation.Value.ChoiceId:"",
+                Skipped=!confirmation.HasValue,BanishedOut=banishedOut,Ordinal=resolutions.Count==0?1:checked(resolutions[resolutions.Count-1].Ordinal+1)});
             CloseCurrent();
             string resolvedId = CurrentOffer.OfferId;
             try
@@ -336,5 +340,66 @@ namespace QuackQuack.Systems.Upgrades
             }
         }
         public void Dispose() { disposed = true; OfferChanged = null; OfferResolved = null; ChoiceConfirmed = null; }
+
+        private string[] SnapshotCandidates(IEnumerable<string> source) => (source??Array.Empty<string>()).Where(id=>id!=null&&
+            (weapons.ContainsKey(id)||passives.ContainsKey(id)||evolutions.ContainsKey(id))).Distinct(StringComparer.Ordinal).ToArray();
+        private static SessionOffer SaveOffer(UpgradeOffer o)=>o==null?null:new SessionOffer{OfferId=o.OfferId,Candidates=o.Choices.ToArray(),IsClosed=o.IsClosed};
+        public void ExportSnapshot(RunSessionSnapshot target)
+        {
+            if(disposed||!catalogBound)throw new InvalidOperationException("A live catalog-bound upgrade system is required.");
+            var saved=build.Export();
+            foreach(var e in saved.Evolutions)e.EvolutionId=evolutions.Values.Single(r=>r.BaseWeapon.Id==e.SourceWeaponId&&r.ResultWeapon.Id==e.ResultWeaponId).Id;
+            saved.ChoiceHistory=resolutions.Select(c=>new SessionChoice{OfferId=c.OfferId,ContentId=c.ContentId,Skipped=c.Skipped,Automatic=c.Automatic,BanishedOut=c.BanishedOut,Ordinal=c.Ordinal}).ToArray();
+            saved.SkipsUsed=resolutions.Count(c=>c.Skipped&&!c.BanishedOut);target.Build=saved;
+            target.Progression=new SessionProgression{HasExperienceState=experience!=null,Experience=Experience,Level=Level,
+                ExperienceThresholds=experience==null?Array.Empty<long>():experience.ExportThresholds().Select(x=>(long)x).ToArray(),
+                NextOfferOrdinal=checked(sequence+1),CurrentOfferId=CurrentOffer?.OfferId??"",OpenOffer=CurrentOffer!=null&&!CurrentOffer.IsClosed?SaveOffer(CurrentOffer):null,
+                ClosedOffers=offers.Values.Where(o=>o.IsClosed).Select(SaveOffer).ToArray(),
+                PendingLevels=Enumerable.Range(Level-pendingLevels+1,pendingLevels).Select(x=>(long)x).ToArray(),
+                CandidateIds=SnapshotCandidates(candidates),LevelCandidateIds=SnapshotCandidates(levelCandidates),
+                BanishedIds=banished.ToArray(),ConfirmedOfferIds=resolutions.Where(c=>!c.Skipped).Select(c=>c.OfferId).ToArray()};
+        }
+        public static UpgradeSystem RestoreSnapshot(RunSessionSnapshot source,RandomStream random,RunState run,
+            IEnumerable<WeaponDefinition> weapons,IEnumerable<PassiveDefinition> passives,IEnumerable<EvolutionDefinition> evolutions)
+        {
+            if(source==null||random==null||run==null)throw new ArgumentNullException();
+            var b=BuildState.Restore(source.Build);var p=source.Progression;
+            SnapshotValue.Require(p!=null&&p.UpgradeMode==SessionUpgradeMode.Manual&&p.NextOfferOrdinal>0&&p.PendingLevels!=null&&p.PendingLevels.Length<=1024,"Invalid saved progression.");
+            var result=new UpgradeSystem(random,b,weapons,passives,evolutions);
+            bool Known(string id)=>id!=null&&(result.weapons.ContainsKey(id)||result.passives.ContainsKey(id)||result.evolutions.ContainsKey(id));
+            foreach(var w in b.Weapons)SnapshotValue.Require(result.weapons.TryGetValue(w.Key,out var d)&&w.Value<=d.LevelCount,"Unknown saved weapon.");
+            foreach(var v in b.Passives)SnapshotValue.Require(result.passives.TryGetValue(v.Key,out var d)&&v.Value<=d.MaxLevel,"Unknown saved passive.");
+            foreach(var e in source.Build.Evolutions)SnapshotValue.Require(result.evolutions.TryGetValue(e.EvolutionId,out var d)&&d.BaseWeapon.Id==e.SourceWeaponId&&d.ResultWeapon.Id==e.ResultWeaponId&&b.Passives.ContainsKey(d.RequiredPassive.Id),"Incompatible saved evolution.");
+            foreach(var recipe in result.evolutions.Values)
+                if(b.Weapons.ContainsKey(recipe.ResultWeapon.Id))SnapshotValue.Require(b.Evolutions.TryGetValue(recipe.BaseWeapon.Id,out var evolved)&&evolved==recipe.ResultWeapon.Id,"Missing evolution origin.");
+            foreach(var c in source.Build.Changes)SnapshotValue.Require(Known(c.ItemId)&&(c.Kind!=BuildChangeKind.WeaponEvolved||Known(c.PreviousId)),"Unknown build history item.");
+            result.BindRun(run);
+            if(p.HasExperienceState)result.experience=ExperienceState.Restore(p.ExperienceThresholds.Select(SnapshotValue.Int).ToArray(),SnapshotValue.Int(p.Experience),SnapshotValue.Int(p.Level));
+            else SnapshotValue.Require(p.Experience==0&&p.Level==1&&p.ExperienceThresholds.Length==0&&p.PendingLevels.Length==0,"Uninitialized XP contains state.");
+            result.pendingLevels=p.PendingLevels.Length;
+            for(int i=0;i<p.PendingLevels.Length;i++)SnapshotValue.Require(p.PendingLevels[i]==p.Level-p.PendingLevels.Length+i+1,"Invalid pending level order.");
+            result.sequence=p.NextOfferOrdinal-1;result.levelCandidates=(string[])p.LevelCandidateIds.Clone();result.candidates=(string[])p.CandidateIds.Clone();
+            foreach(var id in result.levelCandidates.Concat(result.candidates).Concat(p.BanishedIds))SnapshotValue.Require(Known(id),"Unknown progression candidate.");
+            foreach(var id in p.BanishedIds)SnapshotValue.Require(result.banished.Add(id),"Duplicate banished item.");
+            void AddOffer(SessionOffer o,bool closed)
+            {
+                SnapshotValue.Require(o!=null&&!string.IsNullOrWhiteSpace(o.OfferId)&&o.IsClosed==closed&&o.Candidates!=null&&o.Candidates.Length<=3&&o.Candidates.Distinct().Count()==o.Candidates.Length&&o.Candidates.All(Known),"Invalid saved offer.");
+                if(!closed)SnapshotValue.Require(o.Candidates.All(result.Eligible),"Ineligible open offer.");
+                result.offers.Add(o.OfferId,new UpgradeOffer(o.OfferId,o.Candidates.ToList(),closed));
+            }
+            foreach(var o in p.ClosedOffers)AddOffer(o,true);if(p.OpenOffer!=null)AddOffer(p.OpenOffer,false);
+            if(p.CurrentOfferId.Length>0){SnapshotValue.Require(result.offers.TryGetValue(p.CurrentOfferId,out var current),"Missing current offer.");result.CurrentOffer=current;}
+            SnapshotValue.Require((p.OpenOffer==null)==(result.CurrentOffer==null||result.CurrentOffer.IsClosed),"Current/open offer mismatch.");
+            var resolved=new HashSet<string>();long ordinal=0;
+            foreach(var c in source.Build.ChoiceHistory)
+            {
+                SnapshotValue.Require(c!=null&&c.Ordinal>ordinal&&resolved.Add(c.OfferId)&&result.offers.TryGetValue(c.OfferId,out var o)&&o.IsClosed&&
+                    !c.Automatic&&c.Skipped==string.IsNullOrEmpty(c.ContentId)&&(!c.BanishedOut||c.Skipped)&&(c.Skipped||o.Choices.Contains(c.ContentId)),"Invalid resolution history.");
+                ordinal=c.Ordinal;result.resolutions.Add(new SessionChoice{OfferId=c.OfferId,ContentId=c.ContentId,Skipped=c.Skipped,BanishedOut=c.BanishedOut,Ordinal=c.Ordinal});
+                if(!c.Skipped)result.confirmed.Add(c.ContentId);
+            }
+            SnapshotValue.Require(p.ConfirmedOfferIds.SequenceEqual(result.resolutions.Where(c=>!c.Skipped).Select(c=>c.OfferId))&&source.Build.SkipsUsed==result.resolutions.Count(c=>c.Skipped&&!c.BanishedOut),"Resolution counters disagree.");
+            return result;
+        }
     }
 }

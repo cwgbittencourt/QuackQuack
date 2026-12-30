@@ -89,6 +89,13 @@ namespace QuackQuack.Core.Run
         public double RemainingCooldown, LastFacingX, LastFacingY;
         public long SimulationTick, AttackOrdinal, RecoveryLockedTick;
         public SessionArea[] Waves = Array.Empty<SessionArea>();
+        public SessionPrimaryHit[] Hits = Array.Empty<SessionPrimaryHit>();
+    }
+    [Serializable] public sealed class SessionPrimaryHit
+    {
+        public long TargetEntityId;
+        public float Damage, Knockback, InterruptSeconds;
+        public bool Critical, Projectile, Collided, HitEmitted, CollisionEmitted;
     }
 
     [Serializable] public sealed class SessionActor : SessionBody
@@ -128,6 +135,9 @@ namespace QuackQuack.Core.Run
 
     [Serializable] public sealed class SessionBuild
     {
+        public SessionBuildChange[] Changes = Array.Empty<SessionBuildChange>();
+        public bool HasRelicLoadout;
+        public SessionWeaponScheduler Scheduler;
         public string PrimaryWeaponId = "";
         public SessionItem[] Weapons = Array.Empty<SessionItem>(), Passives = Array.Empty<SessionItem>();
         public SessionEvolution[] Evolutions = Array.Empty<SessionEvolution>();
@@ -138,15 +148,29 @@ namespace QuackQuack.Core.Run
         public SessionChoice[] ChoiceHistory = Array.Empty<SessionChoice>();
         public SessionWeaponClock[] WeaponClocks = Array.Empty<SessionWeaponClock>();
     }
+    [Serializable] public sealed class SessionBuildChange
+    { public QuackQuack.Core.Progression.BuildChangeKind Kind; public string ItemId="", PreviousId=""; public int Level; }
+    [Serializable] public sealed class SessionWeaponScheduler
+    {
+        public double Clock, FacingX, FacingY;
+        public long Tick, Correlation;
+        public int HistoryVersion, Capacity, ActiveProjectiles;
+        public SessionWeaponSlot[] Slots=Array.Empty<SessionWeaponSlot>();
+    }
+    [Serializable] public sealed class SessionWeaponSlot
+    { public int Index, Level; public string ContentId=""; public double Next; }
     [Serializable] public sealed class SessionItem { public string ContentId = ""; public int Level; }
     [Serializable] public sealed class SessionEvolution
     { public string EvolutionId = "", SourceWeaponId = "", ResultWeaponId = ""; public bool IsPrimary; }
     [Serializable] public sealed class SessionChoice
-    { public string OfferId = "", ContentId = ""; public bool Skipped, Automatic; public long Ordinal; }
+    { public string OfferId = "", ContentId = ""; public bool Skipped, Automatic, BanishedOut; public long Ordinal; }
     [Serializable] public sealed class SessionWeaponClock
     { public string ContentId = ""; public double RemainingCooldown; public long AttackOrdinal; }
     [Serializable] public sealed class SessionProgression
     {
+        public bool HasExperienceState;
+        public string CurrentOfferId="";
+        public string[] LevelCandidateIds=Array.Empty<string>();
         public long Experience, Level, NextOfferOrdinal = 1;
         public long[] ExperienceThresholds = Array.Empty<long>(), PendingLevels = Array.Empty<long>();
         public SessionUpgradeMode UpgradeMode;

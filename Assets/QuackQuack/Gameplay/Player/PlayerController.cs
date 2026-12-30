@@ -23,6 +23,8 @@ namespace QuackQuack.Gameplay.Player
         // Keep the serialized name; this list now accepts both land and water volumes.
         [SerializeField] private TerrainZone[] water;
         private IPlayerInput input;
+        private bool awaitingRestoredNeutral;
+        private UnifiedPlayerInput ContextInput => ownedInput ?? input as UnifiedPlayerInput;
         private InputSource lastInputSource;
         public InputSource HintInputSource
         {
@@ -55,8 +57,58 @@ namespace QuackQuack.Gameplay.Player
         private readonly long[] primaryTargetLeases = new long[512];
         private readonly HashSet<int> primaryTargetIds = new HashSet<int>(512);
         private Vector2 lastFacing=Vector2.right;
+        private bool restoredMotionPending;
+        private Vector2 restoredVelocity;
+        private float restoredAngularVelocity;
         public Vector2 QuackFacing => lastFacing;
-        private readonly QuackSystem quack = new QuackSystem();
+        private QuackSystem quack = new QuackSystem();
+        public SessionPlayer ExportPrimarySnapshot(System.Func<int,long> durableId)
+        {
+            if(PrimaryAttack==null||State==null)throw new System.InvalidOperationException("No manual primary to capture.");
+            var primary=PrimaryAttack.Export();primary.LastFacingX=lastFacing.x;primary.LastFacingY=lastFacing.y;
+            primary.AttackOrdinal=wave;primary.Hits=quack.ExportHits(durableId);
+            var p=body!=null?body:GetComponent<Rigidbody2D>();var velocity=restoredMotionPending?restoredVelocity:p.linearVelocity;
+            return new SessionPlayer{EntityId=durableId(GetInstanceID()),ContentId=definition.Id,X=p.position.x,Y=p.position.y,
+                VelocityX=velocity.x,VelocityY=velocity.y,AngularVelocity=restoredMotionPending?restoredAngularVelocity:p.angularVelocity,Heading=p.rotation,ScaleX=transform.localScale.x,ScaleY=transform.localScale.y,
+                Health=State.Health,MaxHealth=State.MaxHealth,Breath=State.Breath.Current,MaxBreath=State.Breath.Capacity,
+                InvulnerabilityRemaining=System.Math.Max(0,State.InvulnerableUntil-run.ElapsedSeconds),Terrain=State.Terrain,
+                EnemySlowMultiplier=EnemySlowMultiplier,LastFacingX=lastFacing.x,LastFacingY=lastFacing.y,
+                SimulationTick=tick,LastWaveOrdinal=wave,PrimaryAttack=primary};
+        }
+        public void RestorePrimarySnapshot(CharacterDefinition character,SessionPlayer saved,SessionClock clock,RunState restoredRun,
+            GameplayEventBus bus,IPlayerInput restoredInput,UpgradeSystem upgrades,RelicLoadout relics)
+        {
+            if(gameObject.activeInHierarchy||State!=null)throw new System.InvalidOperationException("Restore requires a private inactive player.");
+            var policy=character.PrimaryAttackPolicy;if(policy==null)throw new System.ArgumentException("Missing primary policy.");
+            var primary=PrimaryAttackState.Restore(saved.PrimaryAttack,policy.RecoveryThreshold);
+            var state=PlayerState.Restore(saved,policy.LandRecovery,policy.WaterRecovery,restoredRun.ElapsedSeconds);
+            SnapshotValue.Require(clock!=null&&clock.ProducerId=="player-fixed"&&clock.Tick==saved.SimulationTick&&clock.Accumulator>=0&&
+                !double.IsInfinity(clock.Accumulator)&&clock.NextEventTime>=0&&!double.IsInfinity(clock.NextEventTime),"Invalid player clock.");
+            SnapshotValue.Require(saved.LastWaveOrdinal==saved.PrimaryAttack.AttackOrdinal&&primary.SimulationTick<=clock.Tick,"Inconsistent primary ordinals.");
+            var facing=new Vector2(SnapshotValue.Single(saved.LastFacingX),SnapshotValue.Single(saved.LastFacingY));
+            SnapshotValue.Require(System.Math.Abs(facing.sqrMagnitude-1)<.0001f&&saved.LastFacingX==saved.PrimaryAttack.LastFacingX&&saved.LastFacingY==saved.PrimaryAttack.LastFacingY,"Invalid saved facing.");
+            Initialize(character,restoredInput,restoredRun,bus);State=state;PrimaryAttack=primary;Upgrades=upgrades;Relics=relics;
+            lastFacing=facing;tick=clock.Tick;simulationSeconds=clock.Accumulator;nextQuack=clock.NextEventTime;wave=saved.LastWaveOrdinal;
+            EnemySlowMultiplier=SnapshotValue.Single(saved.EnemySlowMultiplier);SetEnemySlow(EnemySlowMultiplier);
+            var position=new Vector2(SnapshotValue.Single(saved.X),SnapshotValue.Single(saved.Y));
+            float rotation=SnapshotValue.Single(saved.Heading);
+            // Inactive Rigidbody2D objects derive their pose from Transform on activation.
+            // Restore that pose too; setting only body.position loses it during reconstruction.
+            transform.SetPositionAndRotation(position,Quaternion.Euler(0,0,rotation));
+            transform.localScale=new Vector3(SnapshotValue.Single(saved.ScaleX),SnapshotValue.Single(saved.ScaleY),transform.localScale.z);
+            body=GetComponent<Rigidbody2D>();body.position=position;body.rotation=rotation;
+            restoredVelocity=new Vector2(SnapshotValue.Single(saved.VelocityX),SnapshotValue.Single(saved.VelocityY));
+            restoredAngularVelocity=SnapshotValue.Single(saved.AngularVelocity);restoredMotionPending=true;
+            body.linearVelocity=Vector2.zero;body.angularVelocity=0;
+            move=Vector2.zero;requestedQuack=false;
+            awaitingRestoredNeutral=true;
+        }
+        public void RestorePrimaryHitBindings(SessionPrimaryAttack saved,System.Func<long,int> resolve)
+        {
+            if(gameObject.activeInHierarchy||State==null)throw new System.InvalidOperationException("Hit binding requires the staged player.");
+            var restored=QuackSystem.Restore(saved.AttackOrdinal,saved.Hits,resolve);
+            quack.Resolved-=ForwardCombat;quack=restored;quack.Resolved+=ForwardCombat;
+        }
         public PlayerState State { get; private set; }
         public PrimaryAttackState PrimaryAttack { get; private set; }
         public float PrimaryAttackCost => definition?.PrimaryAttackPolicy?.Cost??definition?.Quack?.Cost??0;
@@ -86,7 +138,7 @@ namespace QuackQuack.Gameplay.Player
         public CharacterDefinition Definition => definition;
         public bool VisualSimulationActive => CanSimulate;
         public void SetExternalPauseButton(bool available)
-        { if (input is UnifiedPlayerInput unified) unified.SetExternalPauseButton(available); }
+        { ContextInput?.SetExternalPauseButton(available); }
         public bool QuackReady => !CaptureBlocked && !menuInputBlocked && CanSimulate && State.Breath.Current>0 &&
             (PrimaryAttack!=null?PrimaryAttack.CanUse:simulationSeconds>=nextQuack);
 
@@ -141,6 +193,11 @@ namespace QuackQuack.Gameplay.Player
         {
             lastInputSource = command.Source;
             if (State == null || !isActiveAndEnabled) return;
+            if(awaitingRestoredNeutral)
+            {
+                awaitingRestoredNeutral=command.Move!=Vector2.zero||command.QuackPressed||command.PausePressed||command.RelicsPressed;
+                ClearCommands();return;
+            }
             if(CaptureBlocked){ClearCommands();return;}
             if (menuInputBlocked) { ClearCommands(); return; }
             if (command.RelicsPressed && !command.PausePressed) { RelicsRequested?.Invoke(); ClearCommands(); return; }
@@ -347,7 +404,9 @@ namespace QuackQuack.Gameplay.Player
                     else if(target.HasCombatBinding)
                     {
                         Vector2 position=target.transform.position;target.ApplyBoundControl((position-origin).normalized*hit.Knockback,hit.InterruptSeconds);
-                        if(target.ApplyBoundDamage(hit.Damage,source,tick,origin)&&full)
+                        bool accepted=target.ApplyBoundDamage(hit.Damage,source,tick,origin);
+                        quack.MarkHitEventsHandled(id);
+                        if(accepted&&full)
                             events.Publish(new CombatEvent(tick,wave,source,id,position,0,CombatEventType.CriticalHit));
                     }
                     else
@@ -384,24 +443,31 @@ namespace QuackQuack.Gameplay.Player
             if (!run.IsSimulating) ClearCommands();
             if (previousPhase == RunPhase.ChoosingUpgrade && run.IsSimulating)
             { input?.Read(); ClearCommands(); }
+            if(run.IsSimulating&&isActiveAndEnabled)ApplyRestoredMotion();
             previousPhase = phase;
+        }
+        private void ApplyRestoredMotion()
+        {
+            if(!restoredMotionPending)return;
+            body=GetComponent<Rigidbody2D>();body.linearVelocity=restoredVelocity;body.angularVelocity=restoredAngularVelocity;restoredMotionPending=false;
         }
         private void ClearCommands()
         {
             move = Vector2.zero; requestedQuack = false;
             if (body != null && !CaptureBlocked) body.linearVelocity = Vector2.zero;
         }
-        private void RefreshInputContext() => ownedInput?.SetContext(!CaptureBlocked && !menuInputBlocked && isActiveAndEnabled && run != null && run.IsSimulating,
+        private void RefreshInputContext() => ContextInput?.SetContext(!CaptureBlocked && !menuInputBlocked && isActiveAndEnabled && run != null && run.IsSimulating,
             !CaptureBlocked && !menuInputBlocked && isActiveAndEnabled && run != null && run.Phase == RunPhase.Paused);
-        private void OnDisable() { ClearCommands(); ownedInput?.SetContext(false, false); }
+        private void OnDisable() { ClearCommands(); ContextInput?.SetContext(false, false); }
         private void OnEnable()
         {
             // Discard edges accumulated by an adapter while gameplay was disabled.
             input?.Read();
             RefreshInputContext();
+            if(run!=null&&run.IsSimulating)ApplyRestoredMotion();
         }
-        private void OnApplicationFocus(bool focused) => ownedInput?.SetFocused(focused);
-        private void OnApplicationPause(bool paused) => ownedInput?.SetApplicationPaused(paused);
+        private void OnApplicationFocus(bool focused) => ContextInput?.SetFocused(focused);
+        private void OnApplicationPause(bool paused) => ContextInput?.SetApplicationPaused(paused);
         private void OnDestroy()
         {
             if (run != null) run.Changed -= OnRunChanged;

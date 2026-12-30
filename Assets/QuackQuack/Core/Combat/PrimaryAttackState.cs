@@ -1,4 +1,5 @@
 using System;
+using QuackQuack.Core.Run;
 
 namespace QuackQuack.Core.Combat
 {
@@ -12,6 +13,16 @@ namespace QuackQuack.Core.Combat
         public long SimulationTick { get; private set; }
         public long RecoveryLockedTick { get; private set; }
         public bool CanUse => !RecoveryLocked && RemainingCooldown<=0;
+        public SessionPrimaryAttack Export() => new SessionPrimaryAttack {UsesInSequence=UsesInSequence,RecoveryLocked=RecoveryLocked,
+            RemainingCooldown=RemainingCooldown,SimulationTick=SimulationTick,RecoveryLockedTick=RecoveryLockedTick};
+        public static PrimaryAttackState Restore(SessionPrimaryAttack saved,float threshold)
+        {
+            SnapshotValue.Require(saved!=null&&saved.UsesInSequence>=0&&saved.SimulationTick>=0&&saved.RecoveryLockedTick>=0&&
+                saved.RecoveryLockedTick<=saved.SimulationTick&&saved.RemainingCooldown>=0&&!double.IsInfinity(saved.RemainingCooldown),"Invalid saved primary state.");
+            SnapshotValue.Require(!saved.RecoveryLocked||saved.UsesInSequence>0,"A locked primary must retain its use counter.");
+            return new PrimaryAttackState(threshold){UsesInSequence=saved.UsesInSequence,RecoveryLocked=saved.RecoveryLocked,
+                RemainingCooldown=saved.RemainingCooldown,SimulationTick=saved.SimulationTick,RecoveryLockedTick=saved.RecoveryLockedTick};
+        }
         public PrimaryAttackState(float recoveryThreshold)
         {
             if(float.IsNaN(recoveryThreshold)||float.IsInfinity(recoveryThreshold)||recoveryThreshold<=0||recoveryThreshold>1)

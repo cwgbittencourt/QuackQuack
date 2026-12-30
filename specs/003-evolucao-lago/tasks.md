@@ -1,7 +1,7 @@
 # Tasks: Evolução do Lago
 
 **Input**: [spec](spec.md), [plan](plan.md), [decisões](decisions.md), [pesquisa](research.md), [modelo](data-model.md), [contratos C1–C9](contracts/gameplay-contracts.md), [quickstart](quickstart.md).
-**Status**: T001–T020 concluídas. Principal com arcos abertos refinados, setor efetivo e lock75% no HUD; orientação por meia-lua com ponta, reduzida 25% após revisão. Usuário confirmou funcionamento e aprovou os arcos; ajuste final de tamanho validado por regressão dirigida e build Windows. EditMode 1.230/1.230 e PlayMode 774/774 na revisão, mais reteste do tamanho. D1 da T017 e composição T019 preservadas. T021–T107 pendentes, incluindo aceite transversal Windows/Android na T022. Evidências em [T020](test-report-t020.md), [T019](test-report-t019.md) e [decisões](decisions.md).
+**Status**: T001–T021 concluídas. T021 fornece snapshot/restauração do principal/build, oferta/RNG, deduplicação por ID durável e agenda de armas, com preparação privada e rollback. Verificações finais: 1.237/1.237 EditMode, 799/799 PlayMode e build Windows IL2CPP; sem alegar save completo ou aceite físico/Android. D1, composição e arcos/orientador T020 preservados. T022–T107 pendentes. Evidências e limites em [T021](test-report-t021.md), [T020](test-report-t020.md) e [decisões](decisions.md).
 **Base**: `42117fb`; IDs locais da feature **003**. Não substituir tasks da 001/002.
 **Tests**: obrigatórios pela spec/constituição; regras, integração, player, save em novo processo, entrada física, gameplay e desempenho são evidências distintas.
 **Execution**: uma task por solicitação ou intervalo explícito; validar, registrar limitações, atualizar somente checkbox executado e fazer commit lógico. Não executar esta lista inteira automaticamente.
@@ -52,7 +52,7 @@
 - [x] T018 [US1] Separar políticas de slots em `Assets/QuackQuack/Core/Progression/BuildState.cs`, mantendo quatro armas/seis passivas, origem substituída por evolução e identidade de principal; comprovar T014 sem alterar todos os consumidores de SlotLimit indiscriminadamente. Política comprovada; dois casos de oferta vazia/PULAR permanecem explicitamente na T019.
 - [x] T019 [US1] Integrar composição/ofertas em `Assets/QuackQuack/Gameplay/Upgrades/LakeBuildProgression.cs` e `Assets/QuackQuack/Systems/Upgrades/UpgradeSystem.cs`: principal por ID explícito, sem Bumerangue inicial; respeitar slots/banimentos/recursos e PULAR elegível sem recompensa inventada.
 - [X] T020 [US1] Aplicar matriz migrada e visual em `Assets/QuackQuack/Presentation/Weapons/WeaponVisuals.cs` e geradores de conteúdo existentes: arcos sem funil, área real/efeitos uma vez, sinais de lock75% no HUD; preservar seis armas/seis passivas/três evoluções e `.meta`. O pulso vermelho por tentativa bloqueada foi solicitado e incluído isoladamente na T017; não duplicá-lo. Revisão do usuário: arcos refinados e orientação por meia-lua com ponta, visível em repouso e reduzida 25% na R3, sem mudar os comandos.
-- [ ] T021 [US1] Exportar/importar principal/build em `Assets/QuackQuack/Systems/Save/PrimaryBuildSnapshotAdapter.cs`, preservando contagem/lock/cooldowns, direção/onda, progressão/oferta/histórico e hit identity; estender T015 com round-trip antes de avançar.
+- [X] T021 [US1] Exportar/importar principal/build em `Assets/QuackQuack/Systems/Save/PrimaryBuildSnapshotAdapter.cs`, preservando contagem/lock/cooldowns, direção/onda, progressão/oferta/histórico e hit identity; estender T015 com round-trip antes de avançar. Evidências e limites em [T021](test-report-t021.md).
 - [ ] T022 [US1] Validar integração e principal jogável Windows/Android disponíveis em `specs/003-evolucao-lago/validation-us1.md`: teclas/controle/toque, N1/N5/evolução, terceiro/quarto, recuperação e slots; registrar hardware ausente pendente, sem aprovar por testes de regras.
 
 **Checkpoint MVP:** T001–T022 fornecem combate/build novos verificáveis sobre a arena existente; não declaram mundo procedural, save completo ou feature concluídos.
@@ -361,7 +361,7 @@ da T018 resolvidas; 1.229/1.229 EditMode, 766/766 PlayMode e 104/104 no reteste 
 integração após ajuste de schema. Build normal Windows IL2CPP e roteiro físico
 aprovados pelo usuário; nenhum aceite Android/desempenho inferido. T020/T021/T022
 preservadas para visual restante, adapters concretos e aceite transversal.
-Próximo incremento sugerido: `/speckit-implement 003 T021`. Pendências de hardware/participantes/retorno Android
+Próximo incremento sugerido: `/speckit-implement 003 T022`. Pendências de hardware/participantes/retorno Android
 das features anteriores permanecem em suas próprias tasks.
 
 T020 concluída em 30/12/2026: [arcos, orientação e evidências](test-report-t020.md).
@@ -369,3 +369,10 @@ Usuário confirmou o funcionamento e aprovou o desenho dos arcos. O orientador
 de meia-lua com ponta foi reduzido 25% na revisão R3, preservando orientação e
 geometria do ataque. Nova conferência física do tamanho final não foi inferida
 dos testes dirigidos; T022 permanece responsável pelo aceite transversal.
+
+T021 concluída em 30/12/2026: [adapter e round-trips](test-report-t021.md),
+incluindo captura estável, evolução, fôlego negativo/limiar posterior, ofertas e
+RNG, identidades novas, input neutro, pose/movimento pausados e rollback. A
+reidratação completa de ataques ativos continua em T061/T068–T069; o adapter
+recusa PausedReady quando faltam projéteis, em vez de descartá-los. Sem nova
+entrada física ou aceite Android; T022 e os gates de persistência permanecem.
