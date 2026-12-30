@@ -15,6 +15,38 @@ namespace QuackQuack.Tests.PlayMode
 {
     public class QuackFeedbackTests
     {
+        [TestCase(60f,4f)] [TestCase(120f,7.6f)]
+        public void FrontalArcsKeepAcceptedSectorAndResetWithoutLeakingLines(float angle,float radius)
+        {
+            var obj=new GameObject("Frontal feedback");var material=new Material(Shader.Find("Sprites/Default"));
+            try
+            {
+                var view=obj.AddComponent<QuackFeedbackController>();view.Initialize(material);view.ExternallyDriven=true;
+                var origin=new Vector2(7,-3);view.PlayFrontal(origin,Vector2.up,radius,angle,Color.cyan,.45f);
+                var outer=obj.GetComponent<LineRenderer>();
+                Assert.That(view.IsFrontal,Is.True);Assert.That(outer.loop,Is.False);
+                Assert.That(outer.widthCurve.Evaluate(.5f),Is.GreaterThan(outer.widthCurve.Evaluate(0)));
+                Assert.That(outer.numCapVertices,Is.GreaterThanOrEqualTo(4));
+                Assert.That(obj.GetComponentsInChildren<LineRenderer>().Length,Is.EqualTo(6));
+                var before=new Vector3[outer.positionCount];outer.GetPositions(before);
+                foreach(var point in before)Assert.That(point.magnitude,Is.EqualTo(radius).Within(.0001f));
+                Assert.That(Vector2.Angle(before[0],Vector2.up),Is.EqualTo(angle/2).Within(.001f));
+                Assert.That(Vector2.Angle(before[before.Length-1],Vector2.up),Is.EqualTo(angle/2).Within(.001f));
+                view.Advance(.2f);
+                for(int i=0;i<before.Length;i++)Assert.That(outer.GetPosition(i),Is.EqualTo(before[i]));
+                int finished=0;view.Finished=()=>finished++;view.Advance(.3f);view.Advance(1);
+                Assert.That(finished,Is.EqualTo(1));
+                foreach(var line in obj.GetComponentsInChildren<LineRenderer>())Assert.That(line.enabled,Is.False);
+                view.ResetEffect();Assert.That(view.IsFrontal,Is.False);
+                foreach(var line in obj.GetComponentsInChildren<LineRenderer>())Assert.That(line.positionCount,Is.Zero);
+                view.Play(Vector2.zero,1,Color.white,1);Assert.That(outer.loop,Is.True);
+                view.PlayFrontal(origin,Vector2.left,radius,angle,Color.yellow,1);
+                Assert.That(view.Facing,Is.EqualTo(Vector2.left));
+                Assert.That(obj.GetComponentsInChildren<LineRenderer>().Length,Is.EqualTo(6),"Reuse must not allocate more views.");
+            }
+            finally{Object.DestroyImmediate(obj);Object.DestroyImmediate(material);}
+        }
+
         [UnityTest]
         public IEnumerator FinishedIsEmittedOnceAndResetClearsVisuals()
         {
@@ -44,6 +76,7 @@ namespace QuackQuack.Tests.PlayMode
             var view = Object.FindAnyObjectByType<QuackFeedbackController>();
             Assert.That(view, Is.Not.Null, "An accepted Quack must create visible pooled feedback.");
             Assert.That(view.GetComponent<LineRenderer>().enabled, Is.True);
+            Assert.That(view.GetComponent<LineRenderer>().loop, Is.False, "The manual primary must show frontal arcs, not a circular wave.");
             Assert.That(view.GetComponent<AudioSource>().clip, Is.Not.Null);
             yield return new WaitForSeconds(0.8f);
             Assert.That(GameBootstrap.Instance.Pools.GetActiveCount(QuackQuack.Systems.Pooling.PoolFamily.Vfx), Is.Zero);

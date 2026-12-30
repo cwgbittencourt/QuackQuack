@@ -23,17 +23,25 @@ namespace QuackQuack.Tests.PlayMode
         }
         [TearDown] public void Cleanup(){Object.DestroyImmediate(root);Object.DestroyImmediate(sprite);Object.DestroyImmediate(texture);Object.DestroyImmediate(material);}
 
-        [Test] public void FrontalDecorationStaysInsideNominalSectorAndUsesSimulationTime()
+        [Test] public void FrontalArcsStayInsideNominalSectorAndUseSimulationTime()
         {
             var view=root.AddComponent<WeaponVisuals>();view.Initialize(1);
             view.PulseFrontal(0,Vector2.zero,Vector2.right,4,60,10,sprite,material);
-            var image=root.GetComponentsInChildren<SpriteRenderer>().Single(s=>s.name=="Frontal art 0");
-            Assert.That(image.sharedMaterial,Is.SameAs(material));
-            var bounds=image.bounds;
-            foreach(var point in new[]{new Vector2(bounds.min.x,bounds.min.y),new Vector2(bounds.min.x,bounds.max.y),new Vector2(bounds.max.x,bounds.min.y),new Vector2(bounds.max.x,bounds.max.y)})
-            {Assert.That(point.magnitude,Is.LessThanOrEqualTo(4));Assert.That(Vector2.Angle(Vector2.right,point),Is.LessThanOrEqualTo(30));}
-            var tint=image.color;view.Advance(10);Assert.That(image.color,Is.EqualTo(tint));
-            view.Advance(10.3);Assert.That(image.enabled,Is.False);
+            Assert.That(root.GetComponentsInChildren<SpriteRenderer>().Any(s=>s.name=="Frontal art 0"),Is.False,"No funnel decoration may cover the open arcs.");
+            var lines=root.GetComponentsInChildren<LineRenderer>().Where(l=>l.name.StartsWith("Frontal ")).ToArray();
+            Assert.That(lines.Length,Is.EqualTo(3));
+            foreach(var line in lines)
+            {
+                Assert.That(line.loop,Is.False);Assert.That(line.enabled,Is.True);
+                for(int i=0;i<line.positionCount;i++)
+                {
+                    var point=(Vector2)line.GetPosition(i);
+                    Assert.That(point.magnitude,Is.GreaterThan(0).And.LessThanOrEqualTo(4.001f));
+                    Assert.That(Vector2.Angle(Vector2.right,point),Is.LessThanOrEqualTo(30.001f));
+                }
+            }
+            var tint=lines[0].startColor;view.Advance(10);Assert.That(lines[0].startColor,Is.EqualTo(tint));
+            view.Advance(10.3);foreach(var line in lines)Assert.That(line.enabled,Is.False);
         }
         [Test] public void AuraMaterialAndDiameterFollowTheEffectiveRadiusOnNonUnitSprite()
         {

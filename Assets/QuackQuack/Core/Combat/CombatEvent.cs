@@ -14,8 +14,14 @@ namespace QuackQuack.Core.Combat
         public float Amount { get; }
         public CombatEventType Type { get; }
         public EventPriority Priority { get; }
-        public CombatEvent(long tick, long correlationId, int source, int target, Vector2 position, float amount, CombatEventType type, EventPriority priority = EventPriority.Feedback)
-        { Tick = tick; CorrelationId = correlationId; Source = source; Target = target; Position = position; Amount = amount; Type = type; Priority = priority; }
+        // Captured at acceptance: feedback must not read a later facing or upgrade.
+        public Vector2 Direction { get; }
+        public float ConeAngle { get; }
+        public bool Enhanced { get; }
+        public CombatEvent(long tick, long correlationId, int source, int target, Vector2 position, float amount, CombatEventType type, EventPriority priority = EventPriority.Feedback,
+            Vector2 direction = default, float coneAngle = 0, bool enhanced = false)
+        { Tick = tick; CorrelationId = correlationId; Source = source; Target = target; Position = position; Amount = amount; Type = type; Priority = priority;
+            Direction = direction; ConeAngle = coneAngle; Enhanced = enhanced; }
     }
     public enum PresentationEventType { TerrainChanged, BreathReady, BreathConsumed, DangerTelegraphed, BossPresented, EvolutionObtained, RareReward, ResultsAvailable }
     public readonly struct PresentationEvent

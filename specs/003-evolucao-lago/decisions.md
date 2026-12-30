@@ -98,3 +98,19 @@ benefício de Pulmão. Essa instrução substitui o limite obrigatório de três
 custo 50 anteriores, sem mudar dano, cooldown, recuperação, setor ou evolução.
 O saldo negativo descrito é retido internamente; a barra permanece vazia até
 voltar a valores positivos, e o desbloqueio exige 75% do máximo efetivo.
+
+## Revisão visual solicitada na T020
+
+O usuário confirmou que a primeira build funciona corretamente e pediu arcos
+mais bem acabados e um orientador visível no Pato, pois somente apontar o
+analógico/WASD não comunica suficientemente a direção mantida do Quack. A
+referência enviada tinha um círculo com ponta; depois esclareceu que poderia
+ser somente meia-lua, sem círculo completo.
+
+A revisão usa meia-lua frontal com pequena ponta, orientada pelo lastFacing já
+usado no ataque. Não acrescenta outro comando nem estado de mira. Os arcos
+recebem espessura afilada, pontas suaves e contorno, mantendo o setor efetivo.
+O usuário aprovou o acabamento dos arcos na R2 e pediu somente que o orientador
+ficasse menor, deixando polimento gráfico adicional para o futuro. Na R3,
+raio, ponta e traços do indicador foram reduzidos 25%; os arcos do ataque foram
+preservados. A nova proporção não é registrada como outro aceite físico ainda.

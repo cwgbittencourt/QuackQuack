@@ -105,7 +105,9 @@ namespace QuackQuack.Editor
                 {
                     var data = p.GetArrayElementAtIndex(level);
                     data.FindPropertyRelative("damage").floatValue = damage * (1 + level * 0.2f);
-                    data.FindPropertyRelative("cooldown").floatValue = cooldown / (1 + level * 0.08f);
+                    var primary = AssetDatabase.LoadAssetAtPath<PrimaryAttackPolicyDefinition>(PrimaryAttackSetup.PolicyPath);
+                    data.FindPropertyRelative("cooldown").floatValue = behavior == WeaponBehavior.FrontalQuack && primary != null
+                        ? primary.Cooldown : cooldown / (1 + level * 0.08f);
                     data.FindPropertyRelative("range").floatValue = range + level * 0.15f;
                     data.FindPropertyRelative("projectileCount").intValue = projectiles;
                     data.FindPropertyRelative("areaRadius").floatValue = area * (1 + level * 0.1f);

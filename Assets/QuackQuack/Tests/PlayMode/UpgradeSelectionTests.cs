@@ -40,6 +40,14 @@ namespace QuackQuack.Tests.PlayMode
         }
         private Button Button(string name) => view.GetComponentsInChildren<Button>(true).Single(b => b.name == name);
 
+        [Test] public void PrimaryCardShowsReviewedIntervalAndConeInsteadOfAnUnusedAreaRadius()
+        {
+            Open("quack-frontal");var card=view.Displayed.Cards[0];
+            StringAssert.Contains("Intervalo 0.3s",card.Current);StringAssert.Contains("Intervalo 0.3s",card.Next);
+            StringAssert.Contains("Cone 60°",card.Current);StringAssert.Contains("Cone 60°",card.Next);
+            StringAssert.DoesNotContain("Área",card.Current);StringAssert.DoesNotContain("Área",card.Next);
+        }
+
         [Test] public void NewGameReservesOnlyThePolicyPrimaryAndBoomerangRequiresAChoice()
         {
             var player=Object.FindAnyObjectByType<PlayerController>();var build=progression.Upgrades.Build;

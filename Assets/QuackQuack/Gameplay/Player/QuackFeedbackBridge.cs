@@ -57,6 +57,9 @@ namespace QuackQuack.Gameplay.Player
             if (effect == null) return; // Cosmetic saturation cannot change combat results.
             active.Add(effect);
             if (outline != null) effect.View.PlayOutline(outline, seconds);
+            else if (value.Type == CombatEventType.QuackActivated && value.ConeAngle > 0)
+                effect.View.PlayFrontal(value.Position, value.Direction, radius, value.ConeAngle,
+                    value.Enhanced ? color : new Color(.35f,.92f,1), seconds);
             else effect.View.Play(value.Position, radius, color, seconds);
             effect.View.PlaySound(clip, 0.25f);
         }

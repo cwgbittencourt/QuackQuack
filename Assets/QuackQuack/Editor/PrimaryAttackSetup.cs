@@ -131,6 +131,18 @@ namespace QuackQuack.Editor
             return result;
         }
         private static void Set(SerializedObject data,string name,float value)=>data.FindProperty(name).floatValue=value;
+        // Migrate only the reviewed interval; preserve balance, artwork and identities.
+        [MenuItem("QuackQuack/003/Migrate primary presentation data")]
+        public static void MigratePresentationData()
+        {
+            var policy=Load<PrimaryAttackPolicyDefinition>(PolicyPath);
+            foreach(var weapon in new[]{policy.Weapon,policy.EvolutionWeapon})
+            {
+                var data=new SerializedObject(weapon);var levels=data.FindProperty("levels");
+                for(int i=0;i<levels.arraySize;i++)levels.GetArrayElementAtIndex(i).FindPropertyRelative("cooldown").floatValue=policy.Cooldown;
+                data.ApplyModifiedPropertiesWithoutUndo();EditorUtility.SetDirty(weapon);AssetDatabase.SaveAssetIfDirty(weapon);
+            }
+        }
         private static T Load<T>(string path) where T:UnityEngine.Object
         {var value=AssetDatabase.LoadAssetAtPath<T>(path);if(value==null)throw new InvalidOperationException("Missing asset: "+path);return value;}
     }

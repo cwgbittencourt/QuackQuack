@@ -68,6 +68,10 @@ namespace QuackQuack.Tests.PlayMode
             Assert.That(StateValue<int>("UsesInSequence"),Is.EqualTo(1));
             Assert.That(rig.Player.QuackReady,Is.False);
             Assert.That(rig.Activations[0].CorrelationId,Is.EqualTo(rig.Consumptions[0].CorrelationId));
+            Assert.That(rig.Activations[0].Direction,Is.EqualTo(Vector2.right));
+            Assert.That(rig.Activations[0].ConeAngle,Is.EqualTo(rig.Definition.ConeAngle));
+            Assert.That(rig.Activations[0].Amount,Is.EqualTo(rig.Stats.Range));
+            Assert.That(rig.Activations[0].Enhanced,Is.True);
             for(int i=0;i<5;i++)rig.Tick();Assert.That(rig.Activations.Count,Is.EqualTo(1));
         }
 
@@ -84,6 +88,19 @@ namespace QuackQuack.Tests.PlayMode
                 Assert.That(StateValue<bool>("RecoveryLocked"),Is.False);Assert.That(rig.Activations.Count,Is.EqualTo(1));Assert.That(rig.Consumptions.Count,Is.EqualTo(1));
                 devices.Set(source,false);rig.Tick();devices.Set(source,true);rig.Tick();Assert.That(rig.Activations.Count,Is.EqualTo(2));
             }
+        }
+
+        [TestCase(1,false)] [TestCase(5,false)] [TestCase(5,true)]
+        public void AcceptedFeedbackCapturesEffectiveSectorWithoutReapplyingBonuses(int level,bool evolved)
+        {
+            rig.LevelPrimary(level);if(evolved)rig.Evolve();rig.EquipDamageRelic();
+            Assert.That(rig.Player.ActivateQuack(),Is.True);
+            var accepted=rig.Activations.Single();
+            Assert.That(accepted.Amount,Is.EqualTo(rig.Stats.Range));
+            Assert.That(accepted.ConeAngle,Is.EqualTo(rig.Definition.ConeAngle));
+            Assert.That(accepted.Direction,Is.EqualTo(Vector2.right));Assert.That(accepted.Enhanced,Is.True);
+            var snapshot=rig.Player.Snapshot();Assert.That(snapshot.RecoveryThreshold,Is.EqualTo(.75f));
+            Assert.That(snapshot.RecoveryLocked,Is.False);
         }
         [TestCase(0f,false)] [TestCase(25f,true)]
         public void FourthAttackWithLungLocksOnlyIfItsActualReserveIsDepleted(float extraRecovery,bool remainsPositive)

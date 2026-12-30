@@ -225,8 +225,8 @@ novos DTOs e formatos pertencem às tasks seguintes.
 | AttractionState / PickupAttractionSystem | LeaseId/Phase (Grounded/Following/Discarded), Captured derivado de Following; CaptureRadius/Speed; player/body/policy/upgrades/relics | S fase por recompensa e alvo; R velocidade/raio efetivos; cura Grounded com vida cheia não atrai, cura já capturada e vida cheia descarta; preservar diferença |
 | BatchedRewardPresentation | batches XP/cura; Slot(Entry,Position,Attraction), Count/generation; chunks/geometry/mesh/material, centerOffset/contactRadius | S obrigação/posição/atração de cada entrada, inclusive sem GameObject; R associações/ordem e meshes; N buffers gráficos; trocar view física/lote não duplica RewardId |
 | TerrainZone / LakeArenaController | Volumes/retângulos/land-water e histerese; limites/colliders; projéteis refletíveis legados e posição/Velocity | R geometria autorada antes de recompor contatos; S flags/movimento de qualquer alvo ativo da cena; mundo procedural/regiões ainda não existem |
-| QuackFeedbackBridge / UpgradeFeedbackBridge | Listas de feedback ativos/retorno ao pool, correlação do evento/dono e paused; View.age/radius/duration/tint/follow/outline/IsPlaying; áudio clip/playhead/estado | S idade/dono dos efeitos que cruzam captura; R pool/visuais/audio e religações; N callbacks Finished; nunca reemitir evento de gameplay para reconstruir visual |
-| WeaponVisuals | auras/frontals/frontalArt, frontalStarted; bursts e seus tempos/raios/posições; geometria/materiais | R auras pelo estado da arma; S pulsos/explosões ainda ativos e seu início relativo ao clock do runner; N buffers renderizados |
+| QuackFeedbackBridge / UpgradeFeedbackBridge | Listas de feedback ativos/retorno ao pool, correlação do evento/dono e paused; View.age/radius/duration/tint/follow/outline/frontal/Facing/ConeAngle/IsPlaying; áudio clip/playhead/estado | S idade/dono e setor aceito dos efeitos que cruzam captura; R pool/visuais/audio e religações; N callbacks Finished/buffers; nunca reemitir evento de gameplay para reconstruir visual |
+| WeaponVisuals | auras/frontals/innerFrontals, frontalStarted; bursts e seus tempos/raios/posições; geometria/materiais | R auras pelo estado da arma; S pulsos/explosões ainda ativos e seu início relativo ao clock do runner; N buffers renderizados |
 | CartoonActorVisual | fase de animação, lastPosition/lastHealth/flash, moving/heading, sprite/outline e escala/âncora | R renderer/revisão artística; S continuidade visual se requerida; N lastHealth deve ser sincronizado sem fabricar flash/dano após load |
 | LakeWaterAnimation | run, previous, arrays de posições/escalas/cores base e ripples | R da geometria base + ElapsedSeconds; não aplicar offset sobre ripple já animado nem iniciar clock novo |
 | HUD/barras/dicas | HudSnapshot/ProgressSnapshot/SpecialEnemySnapshot, registros e views; dicas dos primeiros 10 s, estados recursos, XP/nível/relógio | R de Run/Player/build/IDs atuais; dicas dependem de tempo de simulação, não novo Start; caches de texto/rect/anchors não são estado de batalha |
@@ -413,7 +413,7 @@ SHA-256 canônico de caminhos/hashes: `b679e623908b48a547be5b9760aa6a143ee4d64a9
 | Presentation/Terrain | [LakeWaterAnimation](../../Assets/QuackQuack/Presentation/Terrain/LakeWaterAnimation.cs) |
 | Presentation/UI | [CartoonResourceLayout](../../Assets/QuackQuack/Presentation/UI/CartoonResourceLayout.cs), [CartoonTouchFeedback](../../Assets/QuackQuack/Presentation/UI/CartoonTouchFeedback.cs), [CartoonUiSkin](../../Assets/QuackQuack/Presentation/UI/CartoonUiSkin.cs), [CartoonUiTheme](../../Assets/QuackQuack/Presentation/UI/CartoonUiTheme.cs), [ContextualHintsView](../../Assets/QuackQuack/Presentation/UI/ContextualHintsView.cs), [ControlBindingsView](../../Assets/QuackQuack/Presentation/UI/ControlBindingsView.cs), [GameplayHud](../../Assets/QuackQuack/Presentation/UI/GameplayHud.cs), [MenuCancelRelay](../../Assets/QuackQuack/Presentation/UI/MenuCancelRelay.cs), [MenuNavigation](../../Assets/QuackQuack/Presentation/UI/MenuNavigation.cs), [ReferencePanelFit](../../Assets/QuackQuack/Presentation/UI/ReferencePanelFit.cs), [RelicLoadoutView](../../Assets/QuackQuack/Presentation/UI/RelicLoadoutView.cs), [ResourceIconGraphic](../../Assets/QuackQuack/Presentation/UI/ResourceIconGraphic.cs), [ResultsView](../../Assets/QuackQuack/Presentation/UI/ResultsView.cs), [SafeAreaController](../../Assets/QuackQuack/Presentation/UI/SafeAreaController.cs), [SpecialEnemyBarsView](../../Assets/QuackQuack/Presentation/UI/SpecialEnemyBarsView.cs), [UpgradeAreaPreview](../../Assets/QuackQuack/Presentation/UI/UpgradeAreaPreview.cs), [UpgradeSelectionView](../../Assets/QuackQuack/Presentation/UI/UpgradeSelectionView.cs) |
 | Presentation/VFX | [QuackFeedbackController](../../Assets/QuackQuack/Presentation/VFX/QuackFeedbackController.cs), [UpgradeFeedbackController](../../Assets/QuackQuack/Presentation/VFX/UpgradeFeedbackController.cs) |
-| Presentation/Weapons | [WeaponVisuals](../../Assets/QuackQuack/Presentation/Weapons/WeaponVisuals.cs) |
+| Presentation/Weapons | [WeaponVisuals](../../Assets/QuackQuack/Presentation/Weapons/WeaponVisuals.cs), [PrimaryAimIndicator](../../Assets/QuackQuack/Presentation/Weapons/PrimaryAimIndicator.cs) |
 | Systems/Combat | [GameplayEventBus](../../Assets/QuackQuack/Systems/Combat/GameplayEventBus.cs) |
 | Systems/Diagnostics | [ArenaPressureDiagnostics](../../Assets/QuackQuack/Systems/Diagnostics/ArenaPressureDiagnostics.cs), [PerformanceBenchmark](../../Assets/QuackQuack/Systems/Diagnostics/PerformanceBenchmark.cs), [PerformanceMemoryCensus](../../Assets/QuackQuack/Systems/Diagnostics/PerformanceMemoryCensus.cs), [PerformanceProfileCapture](../../Assets/QuackQuack/Systems/Diagnostics/PerformanceProfileCapture.cs), [PerformanceTelemetry](../../Assets/QuackQuack/Systems/Diagnostics/PerformanceTelemetry.cs), [PolishPerformanceCapture](../../Assets/QuackQuack/Systems/Diagnostics/PolishPerformanceCapture.cs) |
 | Systems/Pickups | [BatchedRewardPresentation](../../Assets/QuackQuack/Systems/Pickups/BatchedRewardPresentation.cs), [PickupAttractionSystem](../../Assets/QuackQuack/Systems/Pickups/PickupAttractionSystem.cs) |
@@ -614,3 +614,33 @@ PULAR com foco no grafo comum. Estado de navegação/comando pendente continua
 local à apresentação e não é reativado no load. Banimento do último candidato
 continua fechando a seleção corrente como antes; a próxima oferta vazia é
 resolvida por PULAR. Não há modo automático novo nesta entrega.
+
+## Incremento T020 — setor aceito e sinais de recuperação
+
+CombatEvent acrescenta Direction/ConeAngle/Enhanced opcionais, capturados no
+QuackActivated manual. Amount continua sendo o alcance efetivo, sem um novo
+modificador visual. Consumidores antigos mantêm os defaults; eventos sem cone
+preservam a apresentação circular legada. Não armazenar delegados nem publicar
+de novo o ataque para reconstruir um efeito após carga.
+
+QuackFeedbackController acrescenta frontal/Facing/ConeAngle e dois renderers de
+arco reutilizados. Para continuidade de um pulso, preservar origem, direção,
+raio, abertura, tint, duração e idade relativa ao clock de simulação; reconstruir
+as três linhas a partir desses dados, sem serializar buffers ou referências Unity.
+Finished e callbacks de pool continuam efêmeros. Reset limpa setor, idade,
+buffers visíveis e áudio. A T021 permanece responsável pelos adapters.
+
+HudSnapshot transporta RecoveryLocked/RecoveryThreshold derivados do estado e
+política; a view não infere lock da contagem de usos nem da reserva isolada.
+Cadeado e marca no limiar são reconstruíveis, não estado independente de save.
+O pulso vermelho por tentativa recusada continua efêmero e único da T017.
+
+Na revisão visual T020, PlayerController.QuackFacing apenas expõe lastFacing,
+sem outro estado de mira. GameplayHudComposition reconstrói uma única
+PrimaryAimIndicator, meia-lua frontal de 180° com ponta, a partir dessa direção e
+da posição do Pato. Geometria, material e renderers são reconstruíveis e não têm
+collider/relógio próprio. A direção fica inalterada ao parar e durante pausa;
+fim da partida/desativação oculta o indicador. Não serializar a view como outro
+produtor nem alterar lastFacing para acomodar a animação. O pulso frontal agora
+tem três contornos adicionais reutilizados e curvas de espessura afiladas;
+continuam derivados dos mesmos dados de setor/idade, sem novos acertos.

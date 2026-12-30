@@ -3,7 +3,7 @@ using UnityEngine.UI;
 
 namespace QuackQuack.Presentation.UI
 {
-    public enum ResourceIconKind { Health, Breath }
+    public enum ResourceIconKind { Health, Breath, RecoveryLock }
 
     // Small uGUI silhouettes, independent of fonts and distinguishable without color.
     [RequireComponent(typeof(CanvasRenderer))]
@@ -19,10 +19,27 @@ namespace QuackQuack.Presentation.UI
         public void Configure(ResourceIconKind value, Color tint)
         { kind = value; color = tint; raycastTarget = false; SetVerticesDirty(); }
 
+        private void Quad(VertexHelper vertices, Vector2 center, float size, float left, float bottom, float right, float top)
+        {
+            int first = vertices.currentVertCount;
+            vertices.AddVert(center + new Vector2(left,bottom)*size, color, Vector2.zero);
+            vertices.AddVert(center + new Vector2(left,top)*size, color, Vector2.zero);
+            vertices.AddVert(center + new Vector2(right,top)*size, color, Vector2.zero);
+            vertices.AddVert(center + new Vector2(right,bottom)*size, color, Vector2.zero);
+            vertices.AddTriangle(first,first+1,first+2); vertices.AddTriangle(first,first+2,first+3);
+        }
         protected override void OnPopulateMesh(VertexHelper vertices)
         {
             vertices.Clear(); var rect = GetPixelAdjustedRect();
             Vector2 center = rect.center; float size = Mathf.Min(rect.width, rect.height);
+            if (kind == ResourceIconKind.RecoveryLock)
+            {
+                Quad(vertices, center, size, -.36f, -.46f, .36f, .06f);
+                Quad(vertices, center, size, -.3f, .04f, -.16f, .4f);
+                Quad(vertices, center, size, .16f, .04f, .3f, .4f);
+                Quad(vertices, center, size, -.3f, .34f, .3f, .48f);
+                return;
+            }
             if (kind == ResourceIconKind.Health)
             {
                 vertices.AddVert(center, color, Vector2.zero);

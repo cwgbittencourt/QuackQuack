@@ -45,6 +45,14 @@ namespace QuackQuack.Tests.EditMode
         }
 
         [Test]
+        public void PrimaryDisplayedIntervalsMatchReviewedPolicyAtEveryLevel()
+        {
+            var policy=AssetDatabase.LoadAssetAtPath<PrimaryAttackPolicyDefinition>(QuackQuack.Editor.PrimaryAttackSetup.PolicyPath);
+            foreach(var weapon in new[]{policy.Weapon,policy.EvolutionWeapon})
+                for(int level=1;level<=5;level++)Assert.That(weapon.GetLevel(level).Cooldown,Is.EqualTo(policy.Cooldown),weapon.Id+" N"+level);
+        }
+
+        [Test]
         public void EveryDefinitionIsPersistedNamedAndUsesStableUniqueIds()
         {
             var definitions = catalog.GetAllWeapons().Cast<ContentDefinition>().Concat(catalog.Passives).Concat(catalog.Evolutions).Append(catalog).ToArray();

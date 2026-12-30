@@ -144,7 +144,8 @@ namespace QuackQuack.Gameplay.Upgrades
             var stats = definition.GetLevel(level);
             var effective = system.ResolveWeaponAttributes(definition, level, lastTerrain, lastRelics);
             return "N" + level + " · Dano " + Number(effective.Damage) + " · Intervalo " + Number(effective.AttackInterval) + "s\nAlcance " + Number(effective.Range) +
-                (stats.ProjectileCount > 0 ? " · " + stats.ProjectileCount + " projétil(is)" : " · Área " + Number(effective.AreaRadius));
+                (definition.Behavior == WeaponBehavior.FrontalQuack ? " · Cone " + Number(definition.ConeAngle) + "°" :
+                stats.ProjectileCount > 0 ? " · " + stats.ProjectileCount + " projétil(is)" : " · Área " + Number(effective.AreaRadius));
         }
         private static string Number(float value) => value.ToString("0.##", CultureInfo.InvariantCulture);
         private static string Percent(float value) => Number(value * 100) + "%";

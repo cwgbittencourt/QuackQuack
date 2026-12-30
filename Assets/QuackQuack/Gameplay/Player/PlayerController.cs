@@ -55,6 +55,7 @@ namespace QuackQuack.Gameplay.Player
         private readonly long[] primaryTargetLeases = new long[512];
         private readonly HashSet<int> primaryTargetIds = new HashSet<int>(512);
         private Vector2 lastFacing=Vector2.right;
+        public Vector2 QuackFacing => lastFacing;
         private readonly QuackSystem quack = new QuackSystem();
         public PlayerState State { get; private set; }
         public PrimaryAttackState PrimaryAttack { get; private set; }
@@ -328,7 +329,8 @@ namespace QuackQuack.Gameplay.Player
                 if(!PrimaryAttack.TryUse(State.Breath,policy.Cost,cooldown,tick))return false;
                 nextQuack=simulationSeconds+PrimaryAttack.RemainingCooldown;wave=nextWave;quack.BeginWave(wave);
                 int source=GetInstanceID();SetStatus(full?"QUACK APRIMORADO!":"Quack!");
-                events.Publish(new CombatEvent(tick,wave,source,source,origin,range,CombatEventType.QuackActivated));
+                events.Publish(new CombatEvent(tick,wave,source,source,origin,range,CombatEventType.QuackActivated,
+                    direction:lastFacing,coneAngle:weapon.ConeAngle,enhanced:full));
                 events.Publish(new PresentationEvent(tick,wave,PresentationEventType.BreathConsumed,EventPriority.Essential,0.5f,origin));
                 for(int i=0;i<count;i++)
                 {
@@ -371,7 +373,8 @@ namespace QuackQuack.Gameplay.Player
             string quackState = !CanSimulate ? "QUACK INDISPONÍVEL" : PrimaryAttack?.RecoveryLocked==true ? "RECUPERANDO FÔLEGO" : simulationSeconds < nextQuack ? "RECARREGANDO" :
                 State.Breath.Current <= 0 ? "SEM FÔLEGO" : State.Breath.IsFull ? "PRONTO • APRIMORADO" : "PRONTO • QUACK";
             return new HudSnapshot(State.Health, State.MaxHealth, State.Breath.Current, State.Breath.Capacity,
-                string.Empty, status, run.ElapsedSeconds, QuackReady, quackState, Upgrades?.Progress ?? default);
+                string.Empty, status, run.ElapsedSeconds, QuackReady, quackState, Upgrades?.Progress ?? default,
+                PrimaryAttack?.RecoveryLocked==true,definition.PrimaryAttackPolicy?.RecoveryThreshold??0);
         }
         private bool CanSimulate => State != null && isActiveAndEnabled && run.IsSimulating && State.Health > 0;
         private void ForwardCombat(CombatEvent value) => events.Publish(value);

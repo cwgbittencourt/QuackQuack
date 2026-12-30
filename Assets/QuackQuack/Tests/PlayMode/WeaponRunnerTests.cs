@@ -469,6 +469,10 @@ namespace QuackQuack.Tests.PlayMode
             var line = System.Array.Find(root.GetComponentsInChildren<LineRenderer>(true), l => l.name == "Frontal 0");
             Assert.That(line, Is.Not.Null, "Frontal attack needs a visible emission cue.");
             Assert.That(line.enabled, Is.True);
+            Assert.That(line.loop, Is.False);
+            for (int i = 0; i < line.positionCount; i++)
+                Assert.That(((Vector2)line.GetPosition(i)).magnitude,
+                    Is.EqualTo(definition.GetLevel(1).Range).Within(0.001f), "Open arcs must not connect to the origin as a funnel.");
             float farthest = 0;
             for (int i = 0; i < line.positionCount; i++) farthest = Mathf.Max(farthest, ((Vector2)line.GetPosition(i)).magnitude);
             Assert.That(farthest, Is.EqualTo(definition.GetLevel(1).Range).Within(0.001f));

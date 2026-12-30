@@ -7,6 +7,7 @@ using QuackQuack.Core.Run;
 using QuackQuack.Gameplay.Player;
 using QuackQuack.Gameplay.Weapons;
 using QuackQuack.Presentation.UI;
+using QuackQuack.Presentation.Weapons;
 using QuackQuack.Systems.Run;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -42,6 +43,58 @@ namespace QuackQuack.Tests.PlayMode
             foreach (var runner in Object.FindObjectsByType<WeaponRunner>(FindObjectsSortMode.None)) runner.enabled = false;
         }
         private static readonly string[] Entries = { "Bootstrap", "RunBootstrap" };
+        [UnityTest] public IEnumerator HalfMoonAimTracksTheRealShotAndKeepsItsDirectionAtRestAndPause()
+        {
+            yield return Load("Bootstrap");
+            var player=Field<PlayerController>(composition,"player");var aim=player.GetComponentInChildren<PrimaryAimIndicator>();
+            Assert.That(aim,Is.Not.Null);Assert.That(aim.GetComponentsInChildren<Collider2D>().Length,Is.Zero);
+            var crescent=aim.transform.Find("Aim crescent").GetComponent<LineRenderer>();
+            Assert.That(crescent.loop,Is.False);Assert.That(crescent.positionCount,Is.EqualTo(33));
+            for(int i=0;i<crescent.positionCount;i++)
+            {
+                var point=(Vector2)crescent.GetPosition(i);
+                Assert.That(point.magnitude,Is.EqualTo(aim.Radius).Within(.001f));
+                Assert.That(Vector2.Angle(point,Vector2.right),Is.LessThanOrEqualTo(90.001f));
+            }
+            player.ApplyCommand(new QuackQuack.Core.Shared.PlayerCommand(Vector2.up,false));
+            typeof(PlayerController).GetMethod("FixedUpdate",BindingFlags.NonPublic|BindingFlags.Instance).Invoke(player,null);
+            player.ApplyCommand(new QuackQuack.Core.Shared.PlayerCommand(Vector2.zero,false));yield return null;
+            Assert.That(player.QuackFacing,Is.EqualTo(Vector2.up));
+            Assert.That(Vector2.Angle(aim.transform.right,player.QuackFacing),Is.LessThan(.001f));
+            var accepted=default(QuackQuack.Core.Combat.CombatEvent);
+            Action<QuackQuack.Core.Combat.CombatEvent> capture=e=>{if(e.Type==QuackQuack.Core.Combat.CombatEventType.QuackActivated)accepted=e;};
+            GameBootstrap.Instance.Events.Combat+=capture;
+            try{Assert.That(player.ActivateQuack(),Is.True);}finally{GameBootstrap.Instance.Events.Combat-=capture;}
+            Assert.That(accepted.Direction,Is.EqualTo(player.QuackFacing));
+            var run=GameBootstrap.Instance.Run;run.TryTransition(RunPhase.Paused);
+            player.ApplyCommand(new QuackQuack.Core.Shared.PlayerCommand(Vector2.down,false));yield return null;
+            Assert.That(Vector2.Angle(aim.transform.right,Vector2.up),Is.LessThan(.001f));Assert.That(crescent.enabled,Is.True);
+            composition.enabled=false;Assert.That(crescent.enabled,Is.False);
+            composition.enabled=true;yield return null;
+            Assert.That(player.GetComponentsInChildren<PrimaryAimIndicator>().Length,Is.EqualTo(1));Assert.That(crescent.enabled,Is.True);
+            run.TryResume();run.TryTransition(RunPhase.Lost);yield return null;
+            foreach(var renderer in aim.GetComponentsInChildren<Renderer>())Assert.That(renderer.enabled,Is.False);
+        }
+        [UnityTest] public IEnumerator RecoveryLockAndThresholdUseSnapshotAndSurvivePauseWithoutDuplicatingViews()
+        {
+            yield return Load("Bootstrap");
+            var player=Field<PlayerController>(composition,"player");var run=GameBootstrap.Instance.Run;
+            var fill=Field<Image>(hud,"breathFill");var track=fill.transform.parent;
+            var locked=new QuackQuack.Core.Shared.HudSnapshot(100,100,-20,100,"","",1,false,"",default,true,.75f);
+            hud.Render(locked);
+            var marker=track.Find("Recovery threshold").GetComponent<Image>();
+            var icon=track.Find("Recovery lock").GetComponent<ResourceIconGraphic>();
+            Assert.That(marker.enabled&&icon.enabled,Is.True);Assert.That(marker.rectTransform.anchorMin.x,Is.EqualTo(.75f));
+            Assert.That(fill.fillAmount,Is.Zero);int children=track.childCount;
+            run.TryTransition(RunPhase.Paused);
+            for(int i=0;i<100;i++)hud.Render(locked);
+            Assert.That(track.childCount,Is.EqualTo(children));Assert.That(icon.enabled,Is.True);
+            hud.FlashBreathRecoveryDenied();hud.Render(locked);Assert.That(fill.color.r,Is.GreaterThan(.9f));
+            hud.Render(new QuackQuack.Core.Shared.HudSnapshot(100,100,75,100,"","",1));
+            Assert.That(marker.enabled||icon.enabled,Is.False);
+            hud.Render(locked);hud.Unbind();Assert.That(marker.enabled||icon.enabled,Is.False);
+            hud.Bind(player.Snapshot);
+        }
         [UnityTest] public IEnumerator SceneCompositionBindsResourcesAndHintsWithoutFallbackObjects([ValueSource(nameof(Entries))] string entry)
         {
             yield return Load(entry); var run = GameBootstrap.Instance.Run;

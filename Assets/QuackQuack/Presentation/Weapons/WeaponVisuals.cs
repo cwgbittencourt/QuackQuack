@@ -8,7 +8,8 @@ namespace QuackQuack.Presentation.Weapons
     {
         private SpriteRenderer[] auras;
         private LineRenderer[] frontals;
-        private SpriteRenderer[] frontalArt;
+        private LineRenderer[][] innerFrontals;
+        private Vector3[][][] innerFrontalPoints;
         private Material defaultSpriteMaterial;
         private Vector3[][] frontalPoints;
         private double[] frontalStarted;
@@ -21,6 +22,10 @@ namespace QuackQuack.Presentation.Weapons
         private const double BurstDuration = 0.45;
         private const int FrontalSegments = 20;
         private const double FrontalDuration = 0.25;
+        private static readonly AnimationCurve FrontalTaper = new AnimationCurve(
+            new Keyframe(0,0),new Keyframe(.22f,.85f),new Keyframe(.5f,1),new Keyframe(.78f,.85f),new Keyframe(1,0));
+        public static void StyleFrontalLine(LineRenderer line)
+        {line.widthCurve=FrontalTaper;line.numCapVertices=6;line.numCornerVertices=4;}
 
         // Both circles share a scale; the diagram compares radii, not area percentages.
         public static float PreviewDiameter(float radius, float maxRadius, float maxPixels) =>
@@ -33,7 +38,8 @@ namespace QuackQuack.Presentation.Weapons
             if (burstCapacity <= 0) throw new ArgumentOutOfRangeException(nameof(burstCapacity));
             auras = new SpriteRenderer[slots];
             frontals = new LineRenderer[slots];
-            frontalArt = new SpriteRenderer[slots];
+            innerFrontals = new LineRenderer[slots][];
+            innerFrontalPoints = new Vector3[slots][][];
             frontalPoints = new Vector3[slots][];
             frontalStarted = new double[slots];
             for (int i = 0; i < slots; i++)
@@ -49,10 +55,17 @@ namespace QuackQuack.Presentation.Weapons
                 var line = cone.AddComponent<LineRenderer>();
                 line.sharedMaterial = auras[i].sharedMaterial;
                 line.useWorldSpace = true; line.loop = false; line.sortingOrder = 14;
-                line.startWidth = line.endWidth = 0.045f; line.enabled = false;
-                frontals[i] = line; frontalPoints[i] = new Vector3[FrontalSegments + 3];
-                var art=new GameObject("Frontal art "+i);art.transform.SetParent(transform,false);
-                frontalArt[i]=art.AddComponent<SpriteRenderer>();frontalArt[i].sortingOrder=13;frontalArt[i].enabled=false;
+                line.widthMultiplier = .18f; StyleFrontalLine(line); line.enabled = false;
+                frontals[i] = line; frontalPoints[i] = new Vector3[FrontalSegments + 1];
+                innerFrontals[i] = new LineRenderer[2]; innerFrontalPoints[i] = new Vector3[2][];
+                for (int arc = 0; arc < 2; arc++)
+                {
+                    var inner = new GameObject("Frontal inner " + i + " " + arc).AddComponent<LineRenderer>();
+                    inner.transform.SetParent(transform, false); inner.sharedMaterial = line.sharedMaterial;
+                    inner.useWorldSpace = true; inner.loop = false; inner.sortingOrder = 14;
+                    inner.widthMultiplier = .1f+.04f*arc; StyleFrontalLine(inner); inner.enabled = false;
+                    innerFrontals[i][arc] = inner; innerFrontalPoints[i][arc] = new Vector3[FrontalSegments + 1];
+                }
             }
             bursts = new LineRenderer[burstCapacity];
             burstPoints = new Vector3[burstCapacity][];
@@ -91,26 +104,28 @@ namespace QuackQuack.Presentation.Weapons
         {
             if (!isActiveAndEnabled) return;
             var points = frontalPoints[slot];
-            points[0] = origin; points[points.Length - 1] = origin;
-            float facing = Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg;
-            for (int i = 0; i <= FrontalSegments; i++)
-            {
-                float radians = (facing - angle * 0.5f + angle * i / FrontalSegments) * Mathf.Deg2Rad;
-                points[i + 1] = origin + new Vector2(Mathf.Cos(radians), Mathf.Sin(radians)) * radius;
-            }
+            WriteFrontalArc(points, origin, direction, radius, angle);
             var line = frontals[slot]; line.positionCount = points.Length; line.SetPositions(points);
             line.startColor = line.endColor = new Color(1, 0.86f, 0.3f, 0.9f);
             frontalStarted[slot] = time; line.enabled = true;
-            var art=frontalArt[slot];art.sprite=sprite;art.sharedMaterial=material!=null?material:defaultSpriteMaterial;
-            art.enabled=sprite!=null;
-            if(sprite!=null)
+            for (int arc = 0; arc < 2; arc++)
             {
-                art.transform.position=origin+direction.normalized*radius*.65f;
-                art.transform.rotation=Quaternion.Euler(0,0,facing);art.transform.localScale=Vector3.one;
-                var size=sprite.bounds.size;var scale=art.transform.lossyScale;
-                float height=radius*Mathf.Min(.6f,.8f*Mathf.Tan(Mathf.Min(angle,120)*Mathf.Deg2Rad*.5f));
-                art.transform.localScale=new Vector3(radius*.4f/(size.x*Mathf.Abs(scale.x)),height/(size.y*Mathf.Abs(scale.y)),1);
-                art.color=new Color(1,1,1,.8f);
+                var inner = innerFrontals[slot][arc]; var innerPoints = innerFrontalPoints[slot][arc];
+                WriteFrontalArc(innerPoints, origin, direction, radius * (.4f + .3f * arc), angle);
+                inner.positionCount = innerPoints.Length; inner.SetPositions(innerPoints);
+                inner.startColor = inner.endColor = line.startColor; inner.enabled = true;
+            }
+        }
+
+        // Shared by automatic compatibility views and the pooled manual primary.
+        // Fixed outer radius and endpoints communicate the actual sector, without funnel spokes.
+        public static void WriteFrontalArc(Vector3[] points, Vector2 origin, Vector2 direction, float radius, float angle)
+        {
+            float facing = Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg;
+            for (int i = 0; i < points.Length; i++)
+            {
+                float radians = (facing - angle * .5f + angle * i / (points.Length - 1)) * Mathf.Deg2Rad;
+                points[i] = origin + new Vector2(Mathf.Cos(radians), Mathf.Sin(radians)) * radius;
             }
         }
 
@@ -131,9 +146,9 @@ namespace QuackQuack.Presentation.Weapons
             {
                 var line = frontals[i]; if (!line.enabled) continue;
                 double elapsed = time - frontalStarted[i];
-                if (elapsed >= FrontalDuration) { line.enabled = false;frontalArt[i].enabled=false; continue; }
+                if (elapsed >= FrontalDuration) { line.enabled = false; foreach(var inner in innerFrontals[i]) inner.enabled=false; continue; }
                 line.startColor = line.endColor = new Color(1, 0.86f, 0.3f, 0.9f * (1 - (float)(elapsed / FrontalDuration)));
-                frontalArt[i].color=new Color(1,1,1,.8f*(1-(float)(elapsed/FrontalDuration)));
+                foreach(var inner in innerFrontals[i]) inner.startColor=inner.endColor=line.startColor;
             }
         }
 
@@ -165,7 +180,7 @@ namespace QuackQuack.Presentation.Weapons
                 for (int i = 0; i < bursts.Length; i++) if (bursts[i] != null) bursts[i].enabled = false;
             if (frontals == null) return;
             for (int i = 0; i < frontals.Length; i++)
-            {if (frontals[i] != null) frontals[i].enabled = false;if(frontalArt[i]!=null)frontalArt[i].enabled=false;}
+            {if (frontals[i] != null) frontals[i].enabled = false; foreach(var inner in innerFrontals[i]) if(inner!=null)inner.enabled=false;}
         }
         public void HideAuras()
         {

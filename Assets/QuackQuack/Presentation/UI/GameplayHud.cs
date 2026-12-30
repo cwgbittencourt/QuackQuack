@@ -18,13 +18,15 @@ namespace QuackQuack.Presentation.UI
         private bool themed;
         private bool illustrated;
         private Image breathTrack;
+        private Image recoveryMarker;
+        private ResourceIconGraphic recoveryLock;
         private Color normalTrackColor,normalFillColor,normalIconColor;
         private float denialFlashStarted=float.NegativeInfinity;
         private const float DenialFlashSeconds=0.28f;
         private void Awake() {var skin=GetComponent<CartoonUiSkin>();themed=skin!=null;illustrated=skin!=null&&skin.Theme!=null&&skin.Theme.Illustrated;HideLegacyText();}
         public void Bind(Func<HudSnapshot> source)
         { read = source; previousLevel = previousSecond = -1; InitializeVisuals(); }
-        public void Unbind() { read = null; ClearDenialFlash(); }
+        public void Unbind() { read = null; ClearDenialFlash(); HideRecoveryIndicators(); }
         public void FlashBreathRecoveryDenied()
         {InitializeVisuals();denialFlashStarted=Time.unscaledTime;}
         private void LateUpdate()
@@ -40,6 +42,14 @@ namespace QuackQuack.Presentation.UI
             breathFill.fillAmount = value.Breath01;
             bool full = value.Capacity > 0 && value.Breath01 >= 1;
             breathFill.color = full ? new Color(0.98f, 0.84f, 0.32f) : new Color(0.29f, 0.78f, 0.86f);
+            if (value.RecoveryLocked) breathFill.color = new Color(.48f,.59f,.61f);
+            if (recoveryMarker != null)
+            {
+                recoveryMarker.enabled = recoveryLock.enabled = value.RecoveryLocked;
+                var rect = recoveryMarker.rectTransform;
+                rect.anchorMin = new Vector2(Mathf.Clamp01(value.RecoveryThreshold),0);
+                rect.anchorMax = new Vector2(Mathf.Clamp01(value.RecoveryThreshold),1);
+            }
             if (breathIcon != null) breathIcon.color = themed?(full?new Color(.57f,.31f,.045f):CartoonUiTheme.Teal):breathFill.color;
             normalFillColor=breathFill.color;if(breathIcon!=null)normalIconColor=breathIcon.color;
             float flash=Mathf.Clamp01(1-(Time.unscaledTime-denialFlashStarted)/DenialFlashSeconds);
@@ -48,6 +58,7 @@ namespace QuackQuack.Presentation.UI
             if(breathIcon!=null)breathIcon.color=Color.Lerp(normalIconColor,red,flash);
             // Tint the full track too: an exhausted (empty) fill must still warn.
             if(breathTrack!=null)breathTrack.color=Color.Lerp(normalTrackColor,new Color(red.r,red.g,red.b,normalTrackColor.a),flash);
+            if(recoveryLock!=null)recoveryLock.color=Color.Lerp(new Color(1,.92f,.65f),red,flash);
             if (themed&&healthIcon!=null)healthIcon.color=new Color(.72f,.16f,.13f);
             if (quackLabel != null)
             {
@@ -84,6 +95,7 @@ namespace QuackQuack.Presentation.UI
             if (experienceFill == null || levelLabel == null) CreateProgressView();
             breathTrack=breathFill!=null&&breathFill.transform.parent!=null?breathFill.transform.parent.GetComponent<Image>():null;
             if(breathTrack!=null)normalTrackColor=breathTrack.color;
+            EnsureRecoveryIndicators();
             if(breathFill!=null)normalFillColor=breathFill.color;if(breathIcon!=null)normalIconColor=breathIcon.color;
             visualsReady = true;
         }
@@ -95,7 +107,24 @@ namespace QuackQuack.Presentation.UI
             if(breathFill!=null)breathFill.color=normalFillColor;
             if(breathIcon!=null)breathIcon.color=normalIconColor;
         }
-        private void OnDisable(){ClearDenialFlash();}
+        private void OnDisable(){ClearDenialFlash();HideRecoveryIndicators();}
+        private void HideRecoveryIndicators()
+        {if(recoveryMarker!=null)recoveryMarker.enabled=false;if(recoveryLock!=null)recoveryLock.enabled=false;}
+        // One-time composition; also usable by the existing scene generator.
+        public void EnsureRecoveryIndicators()
+        {
+            var track = breathFill != null ? breathFill.transform.parent : null;
+            if (track == null || recoveryMarker != null) return;
+            var marker = track.Find("Recovery threshold") as RectTransform;
+            if(marker == null) marker=UiRect("Recovery threshold",track,new Vector2(.75f,0),new Vector2(.5f,.5f),Vector2.zero,new Vector2(3,0));
+            marker.anchorMax=new Vector2(.75f,1); marker.offsetMin=new Vector2(-1.5f,0); marker.offsetMax=new Vector2(1.5f,0);
+            recoveryMarker=marker.GetComponent<Image>()??marker.gameObject.AddComponent<Image>();
+            recoveryMarker.color=new Color(1,.92f,.65f);recoveryMarker.raycastTarget=false;recoveryMarker.enabled=false;
+            var icon = track.Find("Recovery lock") as RectTransform;
+            if(icon == null) icon=UiRect("Recovery lock",track,new Vector2(0,.5f),new Vector2(0,.5f),new Vector2(4,0),new Vector2(18,18));
+            recoveryLock=icon.GetComponent<ResourceIconGraphic>()??icon.gameObject.AddComponent<ResourceIconGraphic>();
+            recoveryLock.Configure(ResourceIconKind.RecoveryLock,new Color(1,.92f,.65f));recoveryLock.enabled=false;
+        }
         private static ResourceIconGraphic EnsureIcon(ResourceIconGraphic icon, Text legacy, ResourceIconKind kind, Color color)
         {
             if (icon == null && legacy != null)

@@ -25,27 +25,27 @@ MonoBehaviour:
   projectileMaterial: {fileID: 2100000, guid: 7f9179e8c16eff24bbf860de8d7e70de, type: 2}
   levels:
   - damage: 3
-    cooldown: 1.6
+    cooldown: 0.3
     range: 4
     areaRadius: 1
     projectileCount: 0
   - damage: 3.6
-    cooldown: 1.4814816
+    cooldown: 0.3
     range: 4.15
     areaRadius: 1.1
     projectileCount: 0
   - damage: 4.2
-    cooldown: 1.3793104
+    cooldown: 0.3
     range: 4.3
     areaRadius: 1.2
     projectileCount: 0
   - damage: 4.8
-    cooldown: 1.2903227
+    cooldown: 0.3
     range: 4.45
     areaRadius: 1.3
     projectileCount: 0
   - damage: 5.4
-    cooldown: 1.2121212
+    cooldown: 0.3
     range: 4.6
     areaRadius: 1.4
     projectileCount: 0

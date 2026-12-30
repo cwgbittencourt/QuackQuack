@@ -81,6 +81,7 @@ namespace QuackQuack.Editor
             fill.rectTransform.sizeDelta = new Vector2(388,10); ((RectTransform)fill.transform.parent).sizeDelta = new Vector2(388,10); fill.fillAmount = 0;
             var level = Label("Level", progress, new Vector2(16,-4), new Vector2(388,24), 19, "NÍVEL 1"); level.alignment = TextAnchor.MiddleCenter;
             Assign(data, "experienceFill", fill); Assign(data, "levelLabel", level); data.ApplyModifiedPropertiesWithoutUndo();
+            hud.EnsureRecoveryIndicators();
 
             var hintsRoot = Rect("Contextual hints", safe, new Vector2(.5f,0), new Vector2(.5f,0), new Vector2(0,184), new Vector2(700,60));
             var hints = hintsRoot.GetComponent<ContextualHintsView>() ?? hintsRoot.gameObject.AddComponent<ContextualHintsView>();
