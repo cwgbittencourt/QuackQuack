@@ -319,6 +319,16 @@ namespace QuackQuack.Tests.EditMode
                     Assert.That(Find(TypeAt(Contract("SaveEnvelope"),typePath),name),Is.Null,typePath+"."+name);
         }
 
+        [Test] public void PausedSkipOnlyOfferRemainsValidAndUnresolvedWithoutInventingChoices()
+        {
+            var e=BattleEnvelope();var offer=e.Payload.Progression.OpenOffer;offer.Candidates=Array.Empty<string>();
+            int confirmed=e.Payload.Progression.ConfirmedOfferIds.Length,history=e.Payload.Build.ChoiceHistory.Length;
+            RunSessionSchema.Validate(e,Revision,1,8192,24);RunSessionSchema.Validate(e,Revision,1,8192,24);
+            Assert.That(e.Payload.SourcePhase,Is.EqualTo(RunPhase.ChoosingUpgrade));Assert.That(e.Payload.Progression.OpenOffer,Is.SameAs(offer));
+            Assert.That(offer.IsClosed,Is.False);Assert.That(offer.Candidates,Is.Empty);
+            Assert.That(e.Payload.Progression.ConfirmedOfferIds.Length,Is.EqualTo(confirmed));Assert.That(e.Payload.Build.ChoiceHistory.Length,Is.EqualTo(history));
+        }
+
         [Test]
         public void PopulatedBattleAndOpenOfferRemainUnchangedByRepeatedValidation()
         {

@@ -35,6 +35,10 @@ histórico de decisões. Evoluir troca origem pelo resultado no mesmo slot e
 conserva identidade de principal. Nível máximo do principal=5; evolução conta
 como estágio máximo para repulsão, sem voltar ao disparo automático.
 
+OpenOffer.Candidates admite 0..3 itens. Zero representa uma oferta PULAR ainda
+aberta, sem conteúdo ou confirmação inventados; guardar ID e manter a resolução
+pendente. Validar o snapshot não fecha nem preenche essa oferta.
+
 UpgradeResolution: Manual/Automatic, oferta/offerId, candidatos em ordem estável,
 itens banidos, escolha/skip aceito uma vez e RNG dedicado. Armas fechadas não
 bloqueiam aquisição de passivas até seus seis slots. Sem candidato: resolver com

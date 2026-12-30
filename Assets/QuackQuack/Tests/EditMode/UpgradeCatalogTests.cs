@@ -49,7 +49,8 @@ namespace QuackQuack.Tests.EditMode
         [Test]
         public void CatalogRejectsUnknownAndPrematureEvolutionChoicesAndAppliesAcquisitionOnce()
         {
-            Assert.That(system.GenerateOffer("none", new[] { "unknown", "result", "evolution" }), Is.Null);
+            Assert.That(system.GenerateOffer("none", new[] { "unknown", "result", "evolution" }).Choices, Is.Empty);
+            Assert.That(system.TrySkip("none"),Is.True);
             var offer = system.GenerateOffer("one", new[] { "weapon-0", "passive" });
             CollectionAssert.AreEquivalent(new[] { "weapon-0", "passive" }, offer.Choices);
             Assert.That(system.TryConfirm("one", "weapon-0"), Is.True);
@@ -82,7 +83,8 @@ namespace QuackQuack.Tests.EditMode
             Assert.That(system.TryConfirm("evolve", "evolution"), Is.True);
             Assert.That(build.Evolutions["weapon-0"], Is.EqualTo("result"));
             Assert.That(build.Weapons.Count, Is.EqualTo(6));
-            Assert.That(system.GenerateOffer("later", new[] { "weapon-0", "result", "evolution" }), Is.Null);
+            Assert.That(system.GenerateOffer("later", new[] { "weapon-0", "result", "evolution" }).Choices, Is.Empty);
+            Assert.That(system.TrySkip("later"),Is.True);
         }
 
         [Test]

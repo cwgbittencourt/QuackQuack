@@ -229,7 +229,7 @@ namespace QuackQuack.Core.Run
             if(open!=null)
             {
                 Id(open.OfferId); Strings(open.Candidates,true);
-                Require(open.Candidates.Length<=3 && (open.IsClosed || open.Candidates.Length>0),"Invalid offer candidates.");
+                Require(open.Candidates.Length<=3,"Invalid offer candidates."); // Empty and open is a pending PULAR, not a resolved choice.
                 var banished=new HashSet<string>(progression.BanishedIds,StringComparer.Ordinal);
                 foreach(string candidate in open.Candidates) Require(!banished.Contains(candidate),"Offered a banished candidate.");
                 if(!open.IsClosed) Require(!offers.Contains(open.OfferId) && Array.IndexOf(progression.ConfirmedOfferIds,open.OfferId)<0,"Resolved offer still open.");

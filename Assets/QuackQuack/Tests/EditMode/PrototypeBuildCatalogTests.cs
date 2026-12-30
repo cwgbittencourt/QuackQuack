@@ -99,7 +99,8 @@ namespace QuackQuack.Tests.EditMode
             var lockedIds = catalog.Evolutions.Select(e => e.Id).Concat(catalog.Evolutions.Select(e => e.ResultWeapon.Id)).ToArray();
             using (var system = catalog.CreateUpgradeSystem(42, new BuildState()))
             {
-                Assert.That(system.GenerateOffer("locked", lockedIds), Is.Null);
+                Assert.That(system.GenerateOffer("locked", lockedIds).Choices, Is.Empty);
+                Assert.That(system.TrySkip("locked"),Is.True);
                 var offer = system.GenerateOffer("level");
                 Assert.That(offer.Choices.Count, Is.EqualTo(3));
                 Assert.That(offer.Choices.Intersect(lockedIds), Is.Empty);

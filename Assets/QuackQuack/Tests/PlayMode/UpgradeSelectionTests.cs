@@ -40,6 +40,33 @@ namespace QuackQuack.Tests.PlayMode
         }
         private Button Button(string name) => view.GetComponentsInChildren<Button>(true).Single(b => b.name == name);
 
+        [Test] public void NewGameReservesOnlyThePolicyPrimaryAndBoomerangRequiresAChoice()
+        {
+            var player=Object.FindAnyObjectByType<PlayerController>();var build=progression.Upgrades.Build;
+            string primary=player.Definition.PrimaryAttackPolicy.Weapon.Id;
+            Assert.That(progression.Catalog.Weapons[0].Id,Is.EqualTo("bumerangue"),"The fixture deliberately keeps the legacy catalog order.");
+            Assert.That(build.PrimaryWeaponId,Is.EqualTo(primary));Assert.That(build.Weapons.Keys,Is.EquivalentTo(new[]{primary}));
+            Assert.That(build.Weapons[primary],Is.EqualTo(1));Assert.That(build.WeaponCapacity,Is.EqualTo(4));Assert.That(build.Passives,Is.Empty);
+            Assert.That(progression.Runner.PrimaryWeaponId,Is.EqualTo(primary));
+            progression.Runner.AutomaticTick=false;progression.Runner.Advance(10);
+            Assert.That(progression.Runner.ActiveProjectileCount,Is.Zero,"The initial primary must not be scheduled automatically.");
+            Open("bumerangue");Button("Choose 0").onClick.Invoke();
+            Assert.That(build.Weapons.Keys,Is.EquivalentTo(new[]{primary,"bumerangue"}));
+            progression.Runner.Advance(0);Assert.That(progression.Runner.ActiveProjectileCount,Is.GreaterThan(0));
+        }
+
+        [UnityTest] public IEnumerator EmptyOfferFocusesSkipAndControllerResolvesItWithoutSpendingOrChoosing()
+        {
+            var driver=Controller();int rerolls=progression.Upgrades.RerollsRemaining,banishes=progression.Upgrades.BanishRemaining;
+            Open("not-a-candidate");
+            Assert.That(view.IsVisible,Is.True);Assert.That(view.Displayed.Cards,Is.Empty);
+            Assert.That(Button("Reroll").IsInteractable(),Is.False);Assert.That(MenuNavigation.Selected,Is.SameAs(Button("Skip")));
+            yield return driver.Press(GamepadButton.South);
+            Assert.That(GameBootstrap.Instance.Run.Phase,Is.EqualTo(RunPhase.Playing));
+            Assert.That(progression.Upgrades.CurrentOffer.IsClosed,Is.True);Assert.That(progression.Upgrades.ConfirmedChoices,Is.Empty);
+            Assert.That(progression.Upgrades.RerollsRemaining,Is.EqualTo(rerolls));Assert.That(progression.Upgrades.BanishRemaining,Is.EqualTo(banishes));
+        }
+
         private static float PreviewRadius(object card, string name)
         {
             var property = card.GetType().GetProperty(name);
@@ -205,6 +232,7 @@ namespace QuackQuack.Tests.PlayMode
         [UnityTest]
         public IEnumerator CardsDescribeTypeCurrentNextSynergyAndRequirementsWithoutMutatingBuild()
         {
+            Assert.That(progression.Upgrades.Build.TryAddWeapon("bumerangue"),Is.True);
             Open("bumerangue", "pena-aerodinamica", "ovos");
             var snapshot = view.Displayed;
             Assert.That(progression.Bridge.Snapshot(), Is.SameAs(snapshot));
@@ -215,7 +243,7 @@ namespace QuackQuack.Tests.PlayMode
             var passive = snapshot.Cards.Single(c => c.Id == "pena-aerodinamica");
             StringAssert.Contains("PASSIVA", passive.Kind); StringAssert.Contains("8%", passive.Next);
             Assert.That(snapshot.Cards.Single(c => c.Id == "ovos").Kind, Is.EqualTo("NOVA ARMA"));
-            Assert.That(progression.Upgrades.Build.Weapons.Count, Is.EqualTo(1));
+            Assert.That(progression.Upgrades.Build.Weapons.Count, Is.EqualTo(2));
             Assert.That(EventSystem.current.currentSelectedGameObject, Is.EqualTo(Button("Choose 0").gameObject));
             yield return null;
         }
@@ -241,7 +269,8 @@ namespace QuackQuack.Tests.PlayMode
             Assert.That(progression.Upgrades.ConfirmedChoices, Is.Empty);
             progression.Bridge.enabled = false; progression.Bridge.enabled = true;
             yield return null;
-            Assert.That(progression.Upgrades.GenerateOffer("banished-after-rebind", new[] { banished }), Is.Null);
+            Assert.That(progression.Upgrades.GenerateOffer("banished-after-rebind", new[] { banished }).Choices, Is.Empty);
+            Assert.That(progression.Upgrades.TrySkip("banished-after-rebind"),Is.True);
             string eligible = new[] { "bumerangue", "pena-aerodinamica", "ovos" }.First(id => id != banished);
             Assert.That(progression.Upgrades.GenerateOffer("after-rebind", new[] { eligible }), Is.Not.Null); view.Refresh();
             Button("Choose 0").onClick.Invoke();
@@ -264,6 +293,7 @@ namespace QuackQuack.Tests.PlayMode
         public IEnumerator EvolutionCardCommunicatesReplacementAndPreservesSlots()
         {
             var build = progression.Upgrades.Build;
+            Assert.That(build.TryAddWeapon("bumerangue"),Is.True);
             for (int i = 1; i < 5; i++) build.TryUpgradeWeapon("bumerangue");
             build.TryAddPassive("pena-aerodinamica");
             Open("evolucao-bumerangue");
@@ -272,7 +302,7 @@ namespace QuackQuack.Tests.PlayMode
             StringAssert.Contains("Tornado", card.Title); StringAssert.Contains("mesmo slot", card.Requirement);
             Assert.That(card.Next, Is.Not.EqualTo(card.Current));
             Button("Choose 0").onClick.Invoke();
-            Assert.That(build.Weapons.Count, Is.EqualTo(1));
+            Assert.That(build.Weapons.Count, Is.EqualTo(2));
             Assert.That(build.Weapons.ContainsKey("tornado-penas"), Is.True);
             yield return null;
         }

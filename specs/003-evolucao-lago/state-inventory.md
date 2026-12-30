@@ -591,3 +591,26 @@ O schema já distingue PrimaryWeaponId/evoluções no snapshot de produto 4/6.
 Os adapters da T021 ainda precisam reconstituir identidade, níveis, histórico e
 recursos sem executar novamente o caminho de nova partida. Esta entrega não
 adiciona um caminho de importação nem transforma a build legada em save completo.
+
+## Incremento T019 — composição e oferta vazia
+
+LakeBuildProgression adota a build reservada na nova partida: PrimaryWeaponId
+vem da PrimaryAttackPolicy do personagem, validada contra as definições e receita
+do catálogo, e não da posição de Bumerangue na lista. O runner recebe o papel
+manual explicitamente. Restore continua sem executar esse Start de nova partida.
+
+GenerateOffer deixa de armazenar null para um conjunto vazio: mantém UpgradeOffer
+com ID e Choices vazio até PULAR. Esse objeto participa do mesmo dicionário,
+CurrentOffer, eventos e fechamento único das outras ofertas. pendingLevels perde
+apenas o nível cuja oferta abriu; depois de PULAR, abre o próximo pendente sem
+retomada intermediária. Não há escolha confirmada, nova recompensa ou alteração
+de recurso por esse fallback. Snapshot concreto desses estados continua na T021.
+RunSessionSchema aceita a oferta aberta sem candidatos como PULAR pendente,
+preservando IDs, fase, limites e deduplicação; validar não resolve nem preenche
+essa oferta. O schema anterior rejeitava esse estado e foi corrigido com reprodução.
+
+Na interface, oferta vazia oculta cartas, desabilita rerrolagem inútil e mantém
+PULAR com foco no grafo comum. Estado de navegação/comando pendente continua
+local à apresentação e não é reativado no load. Banimento do último candidato
+continua fechando a seleção corrente como antes; a próxima oferta vazia é
+resolvida por PULAR. Não há modo automático novo nesta entrega.

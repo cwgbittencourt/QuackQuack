@@ -51,6 +51,7 @@ namespace QuackQuack.Tests.PlayMode
         public IEnumerator AcceptedEvolutionPublishesOneCueAndNeverReappliesBuildOnReplay()
         {
             var system = progression.Upgrades;
+            Assert.That(system.Build.TryAddWeapon("bumerangue"),Is.True);
             for (int i = 1; i < 5; i++) system.Build.TryUpgradeWeapon("bumerangue");
             system.Build.TryAddPassive("pena-aerodinamica");
             system.GenerateOffer("evolution-test", new[] { "evolucao-bumerangue" });

@@ -44,7 +44,15 @@ namespace QuackQuack.Gameplay.Upgrades
             if (player == null) player = Object.FindAnyObjectByType<PlayerController>();
             for (int i = 0; i < 120 && player != null && player.State == null; i++) yield return null;
             if (bootstrap == null || player == null || player.State == null) { enabled = false; yield break; }
-            var build = new BuildState(); build.TryAddWeapon(catalog.Weapons[0].Id);
+            var primary=player.Definition.PrimaryAttackPolicy;
+            if(catalog==null||!catalog.IsValid(out _)||primary==null||!primary.IsValid(out _))
+                throw new System.InvalidOperationException("A valid build catalog and explicit manual primary policy are required.");
+            bool hasPrimary=false,hasEvolution=false;
+            foreach(var weapon in catalog.Weapons)if(weapon==primary.Weapon)hasPrimary=true;
+            foreach(var evolution in catalog.Evolutions)
+                if(evolution.BaseWeapon==primary.Weapon&&evolution.ResultWeapon==primary.EvolutionWeapon)hasEvolution=true;
+            if(!hasPrimary||!hasEvolution)throw new System.InvalidOperationException("The primary policy must reference the bound catalog's weapon and evolution.");
+            var build = new BuildState(primary.Weapon.Id);
             Upgrades = catalog.CreateUpgradeSystem(bootstrap.RandomStreams.Offers, build);
             var choices = new List<string>();
             foreach (var weapon in catalog.Weapons) choices.Add(weapon.Id);
@@ -56,6 +64,7 @@ namespace QuackQuack.Gameplay.Upgrades
             string key = "lake-build-" + GetInstanceID();
             WeaponRunner.RegisterProjectilePool(bootstrap.Pools, key, projectileCapacity, transform);
             runner = gameObject.AddComponent<WeaponRunner>();
+            runner.PrimaryWeaponId=primary.Weapon.Id;
             runner.Initialize(bootstrap.Run, build, bootstrap.Pools, bootstrap.Events, player.transform,
                 () => player.State.Terrain, catalog.GetAllWeapons(), key, projectileCapacity);
             player.Upgrades = Upgrades;

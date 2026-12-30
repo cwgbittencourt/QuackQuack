@@ -42,15 +42,27 @@ namespace QuackQuack.Tests.EditMode
         }
 
         [Test]
-        public void NoEligibleCandidatesProducesNoOfferOrResourceConsumption()
+        public void NoEligibleCandidatesProducesASkipOnlyOfferWithoutResourceConsumption()
         {
-            Assert.That(system.GenerateOffer("empty", Array.Empty<string>()), Is.Null);
-            Assert.That(system.CurrentOffer, Is.Null);
-            Assert.That(system.TrySkip("empty"), Is.False);
+            var offer=system.GenerateOffer("empty", Array.Empty<string>());
+            Assert.That(offer,Is.Not.Null);Assert.That(offer.Choices,Is.Empty);Assert.That(offer.IsClosed,Is.False);
             Assert.That(system.TryReroll("empty"), Is.False);
+            Assert.That(system.TrySkip("empty"), Is.True);Assert.That(system.TrySkip("empty"), Is.False);
             Assert.That(system.ConfirmedChoices, Is.Empty);
             AssertResources(2, 1);
             Assert.That(system.GenerateOffer("later", new[] { "a" }), Is.Not.Null);
+        }
+
+        [Test] public void RepeatedEmptyOfferRequestsDoNotPublishTwiceOrConsumeRandomness()
+        {
+            int published=0,resolved=0;system.OfferChanged+=_=>published++;system.OfferResolved+=_=>resolved++;
+            var before=system.ExportRandomState();var offer=system.GenerateOffer("empty",Array.Empty<string>());
+            Assert.That(system.GenerateOffer("empty",new[]{"unexpected"}),Is.SameAs(offer));
+            Assert.That(system.TryConfirm("empty","unexpected"),Is.False);Assert.That(system.TryBanish("empty","unexpected"),Is.False);
+            Assert.That(system.TryReroll("empty"),Is.False);Assert.That(published,Is.EqualTo(1));
+            Assert.That(system.TrySkip("empty"),Is.True);Assert.That(system.TrySkip("empty"),Is.False);Assert.That(resolved,Is.EqualTo(1));
+            var after=system.ExportRandomState();Assert.That(after.DrawCount,Is.EqualTo(before.DrawCount));Assert.That(after.StateBytes,Is.EqualTo(before.StateBytes));
+            Assert.That(system.Build.History,Is.Empty);Assert.That(system.ConfirmedChoices,Is.Empty);AssertResources(2,1);
         }
 
         [Test]
@@ -153,12 +165,13 @@ namespace QuackQuack.Tests.EditMode
         }
 
         [Test]
-        public void BanishLastCandidateEndsSelectionWithoutCreatingAnEmptyOffer()
+        public void BanishLastClosesTheCurrentSelectionAndALaterEmptyOfferAllowsSkip()
         {
             system.GenerateOffer("level-1", new[] { "a" });
             Assert.That(system.TryBanish("level-1", "a"), Is.True);
             Assert.That(system.CurrentOffer == null || system.CurrentOffer.IsClosed, Is.True);
-            Assert.That(system.GenerateOffer("level-2", new[] { "a" }), Is.Null);
+            Assert.That(system.GenerateOffer("level-2", new[] { "a" }).Choices, Is.Empty);
+            Assert.That(system.TrySkip("level-2"),Is.True);
             Assert.That(system.ConfirmedChoices, Is.Empty);
             AssertResources(2, 0);
         }

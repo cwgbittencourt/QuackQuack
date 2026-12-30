@@ -152,7 +152,7 @@ namespace QuackQuack.Tests.EditMode
         }
 
         [Test]
-        public void ExhaustedChoicesConsumePendingLevelsWithoutLeavingRunFrozen()
+        public void ExhaustedChoicesKeepEachPendingLevelResolvableByOneSkip()
         {
             var run = new RunState(42);
             run.TryTransition(RunPhase.Playing);
@@ -161,9 +161,17 @@ namespace QuackQuack.Tests.EditMode
                 system.InitializeProgression(run, new[] { 10, 20 }, Array.Empty<string>());
                 Assert.That(system.TryCollectExperience(20), Is.True);
                 Assert.That(system.Level, Is.EqualTo(3));
-                Assert.That(system.PendingLevels, Is.Zero);
-                Assert.That(system.CurrentOffer, Is.Null);
+                Assert.That(system.PendingLevels, Is.EqualTo(1));
+                var first=system.CurrentOffer;Assert.That(first,Is.Not.Null);Assert.That(first.Choices,Is.Empty);
+                Assert.That(run.Phase,Is.EqualTo(RunPhase.ChoosingUpgrade));
+                Assert.That(system.TrySkip(first.OfferId),Is.True);
+                var second=system.CurrentOffer;Assert.That(second.OfferId,Is.Not.EqualTo(first.OfferId));
+                Assert.That(second.Choices,Is.Empty);Assert.That(system.PendingLevels,Is.Zero);
+                Assert.That(run.Phase,Is.EqualTo(RunPhase.ChoosingUpgrade));
+                Assert.That(system.TrySkip(first.OfferId),Is.False);Assert.That(system.TrySkip(second.OfferId),Is.True);
                 Assert.That(run.Phase, Is.EqualTo(RunPhase.Playing));
+                Assert.That(system.TrySkip(second.OfferId),Is.False);Assert.That(system.ConfirmedChoices,Is.Empty);
+                Assert.That(system.Experience,Is.EqualTo(20));Assert.That(system.RerollsRemaining,Is.EqualTo(2));Assert.That(system.BanishRemaining,Is.EqualTo(1));
             }
         }
 

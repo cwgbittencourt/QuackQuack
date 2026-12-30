@@ -72,7 +72,7 @@ namespace QuackQuack.Presentation.UI
                 if (wasVisible) MenuNavigation.Restore(previousFocus);
                 return;
             }
-            heading.text = "ESCOLHA UMA MELHORIA  •  NÍVEL " + value.Level;
+            heading.text = (value.Cards.Count==0?"SEM MELHORIAS  •  NÍVEL ":"ESCOLHA UMA MELHORIA  •  NÍVEL ") + value.Level;
             resources.text = "RERROLAGENS: " + value.Rerolls + "    •    BANIMENTOS: " + value.Banishes + "    •    Combate pausado";
             for (int i = 0; i < cards.Length; i++)
             {
@@ -87,7 +87,7 @@ namespace QuackQuack.Presentation.UI
                 if (ui.areaPreview != null) ui.areaPreview.Render(card);
                 ui.choose.interactable = true; ui.banish.interactable = value.Banishes > 0;
             }
-            reroll.interactable = value.Rerolls > 0; skip.interactable = true;
+            reroll.interactable = value.Rerolls > 0 && value.Cards.Count > 0; skip.interactable = true;
             RebuildNavigation();
             if ((!wasVisible || previousId != value.OfferId) && value.Cards.Count > 0 && EventSystem.current != null)
                 EventSystem.current.SetSelectedGameObject(cards[0].choose.gameObject);

@@ -212,7 +212,6 @@ namespace QuackQuack.Systems.Upgrades
             if (CurrentOffer != null && !CurrentOffer.IsClosed) return CurrentOffer;
             candidates = eligibleIds == null ? Array.Empty<string>() : (string[])eligibleIds.Clone();
             var choices = SelectChoices();
-            if (choices.Count == 0) { offers.Add(offerId, null); CurrentOffer = null; return null; }
             if (run != null && run.IsSimulating) run.TryTransition(RunPhase.ChoosingUpgrade);
             return Publish(offerId, choices);
         }
