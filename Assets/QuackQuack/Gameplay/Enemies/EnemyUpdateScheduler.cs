@@ -156,7 +156,7 @@ namespace QuackQuack.Gameplay.Enemies
                 Physics2D.Linecast(enemy.Body.position,player.transform.position,1<<8).collider==null);
             if(slot.Heading.sqrMagnitude>0)enemy.Body.rotation=Mathf.Atan2(slot.Heading.y,slot.Heading.x)*Mathf.Rad2Deg;
             Vector2 previous=enemy.Body.position;
-            if(!holding)Move(enemy,slot.Heading*(d.MoveSpeed*(movementSeconds-chargeSeconds)+d.ChargeSpeed*chargeSeconds),!charging&&chargeSeconds<=0);
+            if(!holding)Move(enemy,slot.Heading*((d.MoveSpeed*(movementSeconds-chargeSeconds)+d.ChargeSpeed*chargeSeconds)*WebSpeedMultiplier(enemy)),!charging&&chargeSeconds<=0);
             float reach=settings.ContactRadius+enemy.Shape.radius*Mathf.Max(Mathf.Abs(enemy.transform.lossyScale.x),Mathf.Abs(enemy.transform.lossyScale.y));
             if(SegmentDistance(previous,enemy.Body.position,player.transform.position)<=reach&&clock>=slot.NextContact&&
                 Physics2D.Linecast(enemy.Body.position,player.transform.position,1<<8).collider==null)
@@ -164,6 +164,17 @@ namespace QuackQuack.Gameplay.Enemies
         }
         private static float SegmentDistance(Vector2 start,Vector2 end,Vector2 point)
         {var delta=end-start;float along=delta.sqrMagnitude>0?Mathf.Clamp01(Vector2.Dot(point-start,delta)/delta.sqrMagnitude):0;return Vector2.Distance(start+delta*along,point);}
+        private float WebSpeedMultiplier(PooledEnemy enemy)
+        {
+            if(enemy.Definition.Role!=EnemyRole.WebCaster)return 1;
+            Vector2 position=player.transform.position;
+            for(int i=0;i<effects.Length;i++)
+            {
+                var effect=effects[i];
+                if(effect!=null&&effect.WebState.GrantsSpeedTo(enemy,position))return 2;
+            }
+            return 1;
+        }
         private void Move(PooledEnemy enemy,Vector2 displacement,bool avoidTerrain=false)
         {
             Vector2 before=enemy.Body.position;

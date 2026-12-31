@@ -149,6 +149,46 @@ namespace QuackQuack.Tests.PlayMode
             Assert.That(Vector2.Distance(web.transform.position, player.transform.position), Is.LessThan(.001f));
             Assert.That(web.GetComponent<LineRenderer>().enabled, Is.True);
         }
+        [Test] public void WebStateReadsTheExistingAreaClockAndClearsWithThePoolLease()
+        {
+            var owner = Spawn(); var web = Cast(owner); var state = web.WebState;
+            Assert.That(state.IsActive, Is.True); Assert.That(state.Owner, Is.SameAs(owner));
+            Assert.That(state.OwnerLease, Is.EqualTo(owner.LeaseId)); Assert.That(state.LeaseId, Is.EqualTo(web.LeaseId));
+            Assert.That(state.Position, Is.EqualTo((Vector2)web.transform.position)); Assert.That(state.Radius, Is.EqualTo(web.Radius));
+            Assert.That(state.Age, Is.EqualTo(web.Age)); Assert.That(state.Remaining, Is.EqualTo(web.Duration - web.Age));
+            ParkActors(); Tick(.1f);
+            Assert.That(web.WebState.Age, Is.EqualTo(web.Age)); Assert.That(web.WebState.Remaining, Is.LessThan(state.Remaining));
+            Tick(web.Duration + .01f);
+            Assert.That(web.WebState.IsActive, Is.False); Assert.That(web.WebState.LeaseId, Is.Zero);
+            Assert.That(web.WebState.Owner, Is.Null); Assert.That(web.WebState.Remaining, Is.Zero);
+        }
+        [Test] public void WarningStateCannotGrantSpeedEvenThoughItsRadiusContainsThePlayer()
+        {
+            var owner = Spawn(); Place(owner, Vector2.right * 3.8f); Tick(0);
+            var warning = Effects().Single(effect => effect.Warning && effect.Owner == owner);
+            var state = warning.WebState;
+            Assert.That(state.Warning, Is.True); Assert.That(state.Contains(player.transform.position), Is.True);
+            Assert.That(state.IsActive, Is.False); Assert.That(state.GrantsSpeedTo(owner, player.transform.position), Is.False);
+        }
+        [Test] public void DisablingTheOwnerRemovesItsEligibilityWithoutLeavingACachedBuff()
+        {
+            var owner = Spawn(); var web = Cast(owner); float active = SpeedFactor(owner);
+            owner.enabled = false;
+            Assert.That(web.WebState.IsActive, Is.False);
+            float disabled = SpeedFactor(owner); owner.enabled = true;
+            float resumed = SpeedFactor(owner);
+            Factors(new[] { active, disabled, resumed }, new[] { 2f, 1f, 2f }, "current owner liveness, no stored multiplier");
+        }
+        [Test] public void OwnWebDoesNotMultiplyTheQuackKnockbackPath()
+        {
+            var owner = Spawn(); var web = Cast(owner);
+            Assert.That(web.WebState.GrantsSpeedTo(owner, player.transform.position), Is.True);
+            Place(owner, Vector2.right * 6); Vector2 start = owner.Body.position;
+            Assert.That(scheduler.ApplyControl(owner, owner.LeaseId, Vector2.left * 4, .2f), Is.True);
+            Tick();
+            Assert.That(Vector2.Distance(start, owner.Body.position), Is.EqualTo(4 * .02f).Within(.001f));
+            Assert.That(owner.State.InterruptionRemaining, Is.GreaterThan(0));
+        }
         [Test] public void TelegraphDoesNotSlowPlayerAndCanceledWarningLeavesNoWebBonus()
         {
             var owner = Spawn(); Place(owner, Vector2.right * 3.8f); Tick(0);
