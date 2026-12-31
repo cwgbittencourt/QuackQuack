@@ -17,6 +17,51 @@ namespace QuackQuack.Editor
         private static readonly Color Ink = new Color(.20f, .105f, .055f);
         private static readonly Color Cream = new Color(1, .90f, .66f);
         private static Sprite[] sprites;
+        // Ground decorations use order 1; the lowest actor (Pato) uses 5.
+        // The overflow renderer inherits this value from the same pickup prefab.
+        private const int RewardSortingOrder = 2;
+
+        [MenuItem("QuackQuack/Art/Apply actor readability")]
+        public static void ApplyActorReadability()
+        {
+            foreach(string id in new[]{"formiga","aranha","vespa"})
+            {
+                string path="Assets/QuackQuack/Prefabs/Prototype/Enemies/"+id+".prefab";
+                var root=PrefabUtility.LoadPrefabContents(path);
+                try
+                {
+                    string physics=PhysicsSignature(root);
+                    bool changed=HideRedundantDirection(root,id);
+                    if(physics!=PhysicsSignature(root))throw new InvalidOperationException("Actor physics changed: "+id);
+                    if(changed)PrefabUtility.SaveAsPrefabAsset(root,path);
+                }
+                finally{PrefabUtility.UnloadPrefabContents(root);}
+            }
+            foreach(string id in new[]{"ExperiencePickup","RareExperiencePickup","HealingPickup","BreathReward"})
+            {
+                string path="Assets/QuackQuack/Prefabs/Prototype/"+id+".prefab";
+                var root=PrefabUtility.LoadPrefabContents(path);
+                try
+                {
+                    string physics=PhysicsSignature(root);bool changed=false;
+                    foreach(var image in root.GetComponentsInChildren<SpriteRenderer>(true))
+                        if(image.enabled&&image.sprite!=null&&image.sortingOrder!=RewardSortingOrder)
+                        {image.sortingOrder=RewardSortingOrder;changed=true;}
+                    if(physics!=PhysicsSignature(root))throw new InvalidOperationException("Pickup physics changed: "+id);
+                    if(changed)PrefabUtility.SaveAsPrefabAsset(root,path);
+                }
+                finally{PrefabUtility.UnloadPrefabContents(root);}
+            }
+            AssetDatabase.SaveAssets();
+            Debug.Log("T026_READABILITY_OK directions=3 pickups=4 physics=unchanged");
+        }
+        private static bool HideRedundantDirection(GameObject root,string id)
+        {
+            if(id!="formiga"&&id!="aranha"&&id!="vespa")return false;
+            var indicator=root.transform.Find("Facing");
+            if(indicator==null||!indicator.gameObject.activeSelf)return false;
+            indicator.gameObject.SetActive(false);return true;
+        }
 
         [MenuItem("QuackQuack/Art/Build T042 cartoon sample")]
         public static void BuildSample()

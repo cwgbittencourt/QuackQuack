@@ -78,7 +78,7 @@ namespace QuackQuack.Editor
         }
         private static void SetReward(SpriteRenderer image,Sprite sprite,Material material,float diameter)
         {
-            image.sprite=sprite;image.sharedMaterial=material;image.enabled=true;image.color=Color.white;image.sortingOrder=12;
+            image.sprite=sprite;image.sharedMaterial=material;image.enabled=true;image.color=Color.white;image.sortingOrder=RewardSortingOrder;
             image.transform.localScale=Vector3.one*(diameter/Mathf.Max(sprite.bounds.size.x,sprite.bounds.size.y));
         }
         private static Material CombatMaterial(string atlas)

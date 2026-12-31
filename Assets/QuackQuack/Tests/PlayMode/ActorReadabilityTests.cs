@@ -140,6 +140,36 @@ namespace QuackQuack.Tests.PlayMode
             Assert.That(visual.GetComponentsInChildren<Collider2D>(true), Is.Empty, "Presentation must not introduce a second collision shape.");
         }
 
+        [TestCase("formiga")][TestCase("besouro")][TestCase("sapo-cururu")]
+        public void PausedPhysicalPoseStillHasUprightArtWithoutAdvancingTheAnimation(string id)
+        {
+            var enemy = Chase(id, 0); var visual = Visual(enemy.gameObject); Present(visual);
+            Assert.That(run.TryTransition(RunPhase.Paused), Is.True);
+            enemy.Body.rotation = 135; enemy.transform.rotation = Quaternion.Euler(0, 0, 135);
+            var physicalPose = enemy.transform.localToWorldMatrix; var scale = visual.transform.localScale;
+            var tint = visual.GetComponent<SpriteRenderer>().color;
+            Present(visual); Present(visual);
+            Assert.That(Vector3.Angle(visual.transform.up, Vector3.up), Is.LessThan(.01f));
+            Assert.That(enemy.transform.localToWorldMatrix, Is.EqualTo(physicalPose));
+            Assert.That(visual.transform.localScale, Is.EqualTo(scale));
+            Assert.That(visual.GetComponent<SpriteRenderer>().color, Is.EqualTo(tint));
+        }
+        [Test] public void ReleasingAPooledVisualRestoresItsAuthoredLocalRotation()
+        {
+            var enemy = Chase("formiga", 135); var visual = Visual(enemy.gameObject); Present(visual);
+            var authored = Visual(enemy.Definition.Prefab).transform.localRotation;
+            Assert.That(enemy.Despawn(enemy.LeaseId), Is.True);
+            Assert.That(Quaternion.Angle(visual.transform.localRotation, authored), Is.LessThan(.01f));
+        }
+        [TestCase("formiga", 0)][TestCase("formiga", 180)]
+        [TestCase("aranha", 0)][TestCase("aranha", 180)]
+        public void HorizontalFacingRespectsTheSpritesAuthoredFlip(string id, int angle)
+        {
+            var enemy = Chase(id, angle); var visual = Visual(enemy.gameObject); Present(visual);
+            bool authored = Visual(enemy.Definition.Prefab).GetComponent<SpriteRenderer>().flipX;
+            Assert.That(visual.GetComponent<SpriteRenderer>().flipX, Is.EqualTo(angle == 0 ? authored : !authored));
+        }
+
         [TestCaseSource(nameof(EnemyCases))]
         public void PooledReuseDoesNotRetainTiltOrChangeTheNextHeading(string id)
         {

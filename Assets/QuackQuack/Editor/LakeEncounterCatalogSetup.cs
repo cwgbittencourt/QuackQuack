@@ -84,6 +84,7 @@ namespace QuackQuack.Editor
             if(index==4)Part(root.transform,"Shell",sprite,spriteMaterial,new Color(0.85f,0.7f,0.4f),new Vector2(-0.1f,0),0.5f);
             if(index==6){Part(root.transform,"Eye A",sprite,spriteMaterial,Color.white,new Vector2(0.4f,0.4f),0.25f);Part(root.transform,"Eye B",sprite,spriteMaterial,Color.white,new Vector2(0.4f,-0.4f),0.25f);}
             var direction=new GameObject(index==3?"Frontal shield":"Facing");direction.transform.SetParent(root.transform,false);
+            direction.SetActive(index>2); // Formiga/Aranha/Vespa have no redundant facing decoration.
             var line=direction.AddComponent<LineRenderer>();line.useWorldSpace=false;line.sharedMaterial=lineMaterial;line.startColor=line.endColor=Color.white;
             line.startWidth=line.endWidth=0.05f;line.sortingOrder=12;line.positionCount=index==3?13:3;
             for(int n=0;n<line.positionCount;n++)

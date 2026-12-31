@@ -124,6 +124,7 @@ namespace QuackQuack.Editor
             if(visual==null){var obj=new GameObject("Cartoon actor",typeof(SpriteRenderer));obj.transform.SetParent(root.transform,false);visual=obj.transform;}
             ConfigureImage(visual.GetComponent<SpriteRenderer>(),id,height,order);
             if(visual.GetComponent<CartoonActorVisual>()==null)visual.gameObject.AddComponent<CartoonActorVisual>();
+            HideRedundantDirection(root,id);
         }
         private static void ConfigureImage(SpriteRenderer image,string id,float height,int order)
         {

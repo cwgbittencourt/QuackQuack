@@ -261,7 +261,7 @@ SpriteRenderer:
   m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: 0
   m_SortingLayer: 0
-  m_SortingOrder: 12
+  m_SortingOrder: 2
   m_MaskInteraction: 0
   m_Sprite: {fileID: 3553399709606440032, guid: 5e022fbe8ef6c0842bae3c2dcfaced1d, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
