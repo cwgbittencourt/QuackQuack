@@ -64,6 +64,10 @@ e versão normal antes de considerar código NextContact existente como suficien
 Dentro de teia própria ativa, dona válida recebe fator 2; fora=1. Interseção de
 teias não acumula fator. Expiração/morte/reuso/carga removem referências antigas;
 slow do Pato permanece conforme dados atuais. Desenho representa raio real.
+Revisão do usuário na T029: pequena teia parte da Aranha e viaja ao último local
+do Pato no lançamento, sem perseguir ou prever área no chão. Ao chegar, expande
+até 1,5; voo não aplica slow/bônus. Impacto e pertencimento usam o raio visível
+da fase, sem antecipar a área final nem repetir dano durante a expansão.
 
 ## C4 — Mundo procedural e limites (FR-007/008)
 

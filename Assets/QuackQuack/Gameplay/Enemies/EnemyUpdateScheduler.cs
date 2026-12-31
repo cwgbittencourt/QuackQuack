@@ -129,8 +129,8 @@ namespace QuackQuack.Gameplay.Enemies
                     if(d.Role==EnemyRole.Charger){slot.ChargeFrom=deadline;slot.ChargeUntil=deadline+d.ChargeDuration;slot.Heading=(slot.LockedPoint-enemy.Body.position).normalized;}
                     else
                     {
-                        SpawnField(enemy,false,slot.LockedPoint,d.EffectDuration,d.SlowMultiplier);
-                        if(d.Role==EnemyRole.WebCaster&&Vector2.Distance(slot.LockedPoint,player.transform.position)<=settings.FieldRadius)DamagePlayer(enemy,d.AttackDamage);
+                        var field=SpawnField(enemy,false,slot.LockedPoint,d.EffectDuration,d.SlowMultiplier);
+                        if(d.Role==EnemyRole.WebCaster&&field!=null&&Vector2.Distance(slot.LockedPoint,player.transform.position)<=field.ActiveRadius)DamagePlayer(enemy,d.AttackDamage);
                     }
                 }
             }
@@ -315,7 +315,8 @@ namespace QuackQuack.Gameplay.Enemies
                 // Warning retirement is owned by the attack slot, after its execution/cancellation decision.
                 if(!effect.Warning&&effect.Age>=effect.Duration){ReleaseField(effect);continue;}
                 if(effect.Warning&&(effect.Owner==null||!effect.Owner.IsReady||effect.Owner.LeaseId!=effect.OwnerLease)){ReleaseField(effect);continue;}
-                if(!effect.Warning&&Vector2.Distance(effect.transform.position,player.transform.position)<=effect.Radius)slow=Mathf.Min(slow,effect.SlowMultiplier);
+                effect.RefreshVisual();
+                if(!effect.Warning&&Vector2.Distance(effect.transform.position,player.transform.position)<=effect.ActiveRadius)slow=Mathf.Min(slow,effect.SlowMultiplier);
             }
             player.SetEnemySlow(slow);
         }

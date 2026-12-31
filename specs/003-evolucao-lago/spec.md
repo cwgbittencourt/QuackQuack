@@ -188,7 +188,7 @@ pausa/retomada e reinício, com volumes alterados e versão conhecida.
 | FR-003 | Só principal inicial; Bumerangue por escolha; quatro slots de armas no total, seis de passivas; evolução substitui origem, ofertas respeitam capacidades separadas |
 | FR-004 | Usar arcos sem funil, inimigos visualmente em pé, atores acima de XP/cura física/em lote, sem indicadores direcionais de Formiga/Aranha/Vespa; Besouro preservado |
 | FR-005 | Reproduzir/corrigir contato periódico de Formiga e recalibrar cura comum com valores autorados, baseline e aprovação de gameplay |
-| FR-006 | Teia legível no raio real; somente dona viva recebe 2× velocidade efetiva enquanto Pato está em sua teia ativa; sem acúmulo e com reset de ciclo |
+| FR-006 | Teia sai pequena da Aranha quando alcança distância de lançamento, viaja à posição do Pato capturada nesse instante (permite desvio, sem homing ou indicador prévio de área) e expande na chegada até raio 1,5; desenho/efeito compartilham raio real; somente dona viva recebe 2× velocidade efetiva enquanto Pato está em sua teia ativa; sem acúmulo e com reset de ciclo |
 | FR-007 | Gerar continuamente o mesmo bioma Lago, com água/rochas irregulares transitáveis, seed/estado de regiões e recursos limitados; remover premissa de confinamento global finito |
 | FR-008 | Manter pedidos únicos aos 5/10/15 min simulados e vitória após chefe; pausar suspende o relógio; duelos não o reiniciam nem autorizam modo infinito |
 | FR-009 | Cada miniboss tem ao menos três habilidades distinguíveis, dano/intervalos autorados e repulsão somente com principal N5/evolução; sem imunidade indevida a dano |

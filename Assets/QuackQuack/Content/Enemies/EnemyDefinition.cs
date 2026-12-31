@@ -11,6 +11,8 @@ namespace QuackQuack.Content.Enemies
     [CreateAssetMenu(menuName = "QuackQuack/Enemy")]
     public sealed class EnemyDefinition : ContentDefinition
     {
+        [SerializeField] private SpiderWebVisualDefinition spiderWebVisual;
+        public SpiderWebVisualDefinition SpiderWebVisual => spiderWebVisual;
         [SerializeField] private EnemyRole role;
         [SerializeField] private float health = 10, moveSpeed = 2, contactDamage = 1;
         [SerializeField] private float attackInterval = 2, attackRange = 3, attackDamage = 1;
@@ -58,6 +60,8 @@ namespace QuackQuack.Content.Enemies
             if (!base.IsValid(out reason)) return false;
             if (string.IsNullOrWhiteSpace(DisplayName)) reason = "Enemy display name is required.";
             else if (!Enum.IsDefined(typeof(EnemyRole), role)) reason = "Enemy tactical role is invalid.";
+            else if (spiderWebVisual!=null && (role!=EnemyRole.WebCaster || !spiderWebVisual.IsValid || spiderWebVisual.ExpansionSeconds>effectDuration))
+                reason = "Spider web presentation requires a WebCaster and a valid expansion within the field lifetime.";
             else if (!Positive(health) || !Positive(moveSpeed) || !Nonnegative(contactDamage) || !Positive(attackInterval))
                 reason = "Enemy health, speed and attack interval must be positive; contact damage nonnegative; all finite.";
             else if (!Unit(knockbackResistance) || !Unit(interruptionResistance))

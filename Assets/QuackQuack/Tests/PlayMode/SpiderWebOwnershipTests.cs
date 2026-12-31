@@ -21,7 +21,7 @@ using Object = UnityEngine.Object;
 namespace QuackQuack.Tests.PlayMode
 {
     // FR-006/C3. Exercise real casts, effects, leases and movement, without a replacement web resolver.
-    // Missing 2x ownership behavior intentionally remains red for T028; artwork/save are T029/T030.
+    // T028 ownership and T029 launch/expansion; save/restore remains T030.
     public class SpiderWebOwnershipTests
     {
         private sealed class NoInput : IPlayerInput { public PlayerCommand Read() => default; }
@@ -147,14 +147,14 @@ namespace QuackQuack.Tests.PlayMode
             Assert.That(web.Warning, Is.False); Assert.That(web.Radius, Is.EqualTo(settings.FieldRadius));
             Assert.That(web.Duration, Is.EqualTo(spider.EffectDuration)); Assert.That(web.SlowMultiplier, Is.EqualTo(spider.SlowMultiplier));
             Assert.That(Vector2.Distance(web.transform.position, player.transform.position), Is.LessThan(.001f));
-            Assert.That(web.GetComponent<LineRenderer>().enabled, Is.True);
+            Assert.That(web.GetComponentsInChildren<Renderer>().Any(r => r.enabled && r.gameObject.activeInHierarchy), Is.True);
         }
         [Test] public void WebStateReadsTheExistingAreaClockAndClearsWithThePoolLease()
         {
             var owner = Spawn(); var web = Cast(owner); var state = web.WebState;
             Assert.That(state.IsActive, Is.True); Assert.That(state.Owner, Is.SameAs(owner));
             Assert.That(state.OwnerLease, Is.EqualTo(owner.LeaseId)); Assert.That(state.LeaseId, Is.EqualTo(web.LeaseId));
-            Assert.That(state.Position, Is.EqualTo((Vector2)web.transform.position)); Assert.That(state.Radius, Is.EqualTo(web.Radius));
+            Assert.That(state.Position, Is.EqualTo((Vector2)web.transform.position)); Assert.That(state.Radius, Is.EqualTo(web.ActiveRadius));
             Assert.That(state.Age, Is.EqualTo(web.Age)); Assert.That(state.Remaining, Is.EqualTo(web.Duration - web.Age));
             ParkActors(); Tick(.1f);
             Assert.That(web.WebState.Age, Is.EqualTo(web.Age)); Assert.That(web.WebState.Remaining, Is.LessThan(state.Remaining));
@@ -201,6 +201,7 @@ namespace QuackQuack.Tests.PlayMode
         public void MembershipUsesTheRealRadiusIncludingItsBoundary(float offset, float expected)
         {
             var owner = Spawn(); var web = Cast(owner);
+            ParkActors(); Tick(spider.SpiderWebVisual.ExpansionSeconds);
             PlacePlayer((Vector2)web.transform.position + Vector2.up * (web.Radius + offset));
             Factor(SpeedFactor(owner), expected, "center membership at radius offset " + offset);
         }
@@ -339,6 +340,92 @@ namespace QuackQuack.Tests.PlayMode
         {
             var owner = Spawn(); Cast(owner); Assert.That(run.TryTransition(RunPhase.Lost), Is.True);
             Assert.That(scheduler.ActiveEffectCount, Is.Zero); Assert.That(player.EnemySlowMultiplier, Is.EqualTo(1));
+        }
+
+        private EnemyAreaEffect Launch(PooledEnemy owner)
+        {
+            Place(owner, Vector2.right * 3.8f); Tick(0);
+            return Effects().Single(e => e.Warning && e.Owner == owner);
+        }
+        private static Transform Silk(EnemyAreaEffect effect) => effect.transform.Find("Spider web");
+
+        [Test] public void WebTravelsFromSpiderToLockedTargetWithoutGroundIndicatorOrHoming()
+        {
+            var owner = Spawn(); var warning = Launch(owner); Vector2 origin = owner.Body.position;
+            Vector2 target = player.transform.position;
+            Assert.That(warning.LaunchPosition, Is.EqualTo(origin));
+            Assert.That((Vector2)Silk(warning).position, Is.EqualTo(origin));
+            Assert.That(Silk(warning).localScale.x, Is.EqualTo(spider.SpiderWebVisual.LaunchRadius));
+            Assert.That(warning.GetComponent<LineRenderer>().enabled, Is.False);
+            Assert.That(Silk(warning).GetComponent<MeshRenderer>().enabled, Is.True);
+            PlacePlayer(Vector2.up * 3); Tick(spider.TelegraphSeconds * .5f);
+            Assert.That(Vector2.Distance(Silk(warning).position, (origin + target) * .5f), Is.LessThan(.001f));
+            Assert.That((Vector2)warning.transform.position, Is.EqualTo(target));
+            Assert.That(player.EnemySlowMultiplier, Is.EqualTo(1));
+            Assert.That(warning.WebState.IsActive, Is.False);
+            float health = player.State.Health;
+            Tick(spider.TelegraphSeconds * .5f + .001f);
+            var field = Webs(owner).Single();
+            Assert.That((Vector2)field.transform.position, Is.EqualTo(target));
+            Assert.That(player.State.Health, Is.EqualTo(health), "Dodging the locked destination avoids impact.");
+        }
+
+        [Test] public void ExpansionUsesOneRadiusForVisibleSilkSlowAndOwnersBonus()
+        {
+            var owner = Spawn(); var field = Cast(owner); ParkActors();
+            Assert.That(field.ActiveRadius, Is.EqualTo(spider.SpiderWebVisual.LaunchRadius));
+            PlacePlayer((Vector2)field.transform.position + Vector2.up * .8f); Tick(0);
+            Assert.That(player.EnemySlowMultiplier, Is.EqualTo(1));
+            Assert.That(field.WebState.GrantsSpeedTo(owner, player.transform.position), Is.False);
+            Tick(spider.SpiderWebVisual.ExpansionSeconds * .5f);
+            Assert.That(field.ActiveRadius, Is.EqualTo((spider.SpiderWebVisual.LaunchRadius + field.Radius) * .5f).Within(.001f));
+            Assert.That(Silk(field).localScale.x, Is.EqualTo(field.ActiveRadius));
+            Assert.That(field.WebState.Radius, Is.EqualTo(field.ActiveRadius));
+            Assert.That(player.EnemySlowMultiplier, Is.EqualTo(spider.SlowMultiplier));
+            Assert.That(field.WebState.GrantsSpeedTo(owner, player.transform.position), Is.True);
+            Tick(spider.SpiderWebVisual.ExpansionSeconds);
+            Assert.That(field.ActiveRadius, Is.EqualTo(1.5f));
+            Assert.That(Silk(field).localScale.x, Is.EqualTo(1.5f));
+        }
+
+        [Test] public void DodgingOutsideTheSmallArrivalWebAvoidsInvisibleFullRadiusDamage()
+        {
+            var owner = Spawn(); Launch(owner); PlacePlayer(Vector2.up * .8f);
+            float health = player.State.Health; Tick(spider.TelegraphSeconds + .001f);
+            Assert.That(Webs(owner).Length, Is.EqualTo(1));
+            Assert.That(player.State.Health, Is.EqualTo(health));
+            Assert.That(player.EnemySlowMultiplier, Is.EqualTo(1));
+            ParkActors(); Tick(spider.SpiderWebVisual.ExpansionSeconds);
+            Assert.That(player.EnemySlowMultiplier, Is.EqualTo(spider.SlowMultiplier));
+            Assert.That(player.State.Health, Is.EqualTo(health), "Expansion adds slow, not a second impact.");
+        }
+
+        [TestCase(true)][TestCase(false)]
+        public void PauseFreezesFlightAndExpansionPresentation(bool inFlight)
+        {
+            var owner = Spawn(); var effect = inFlight ? Launch(owner) : Cast(owner); ParkActors();
+            Tick(inFlight ? spider.TelegraphSeconds * .3f : spider.SpiderWebVisual.ExpansionSeconds * .3f);
+            var position = Silk(effect).position; var scale = Silk(effect).localScale; float age = effect.Age;
+            Assert.That(run.TryTransition(RunPhase.Paused), Is.True); Tick(3);
+            Assert.That(Silk(effect).position, Is.EqualTo(position)); Assert.That(Silk(effect).localScale, Is.EqualTo(scale));
+            Assert.That(effect.Age, Is.EqualTo(age));
+            Assert.That(run.TryResume(), Is.True); Tick(.02f);
+            Assert.That(effect.Age, Is.GreaterThan(age));
+            if(inFlight) Assert.That(Silk(effect).position, Is.Not.EqualTo(position));
+            else Assert.That(Silk(effect).localScale.x, Is.GreaterThan(scale.x));
+        }
+
+        [Test] public void ReturningToPoolHidesSilkAndClearsItsLaunchTransform()
+        {
+            var owner = Spawn(); var field = Cast(owner); ParkActors(); Tick(field.Duration + .01f);
+            Assert.That(Silk(field).GetComponent<MeshRenderer>().enabled, Is.False);
+            Assert.That(Silk(field).localPosition, Is.EqualTo(Vector3.zero));
+            Assert.That(Silk(field).localScale, Is.EqualTo(Vector3.one));
+            Assert.That(field.LaunchPosition, Is.EqualTo(Vector2.zero));
+            PlacePlayer(Vector2.up * 5); var next = Cast(owner);
+            Assert.That(next, Is.SameAs(field));
+            Assert.That((Vector2)Silk(next).position, Is.EqualTo((Vector2)player.transform.position));
+            Assert.That(Silk(next).localScale.x, Is.EqualTo(spider.SpiderWebVisual.LaunchRadius));
         }
     }
 }

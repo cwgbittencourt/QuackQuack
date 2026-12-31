@@ -114,3 +114,15 @@ O usuário aprovou o acabamento dos arcos na R2 e pediu somente que o orientador
 ficasse menor, deixando polimento gráfico adicional para o futuro. Na R3,
 raio, ponta e traços do indicador foram reduzidos 25%; os arcos do ataque foram
 preservados. A nova proporção não é registrada como outro aceite físico ainda.
+
+## Revisão da teia solicitada na T029
+
+O usuário pediu que a teia comece pequena na Aranha e expanda na chegada até
+1,5. Esclareceu que a Aranha se aproxima até alcançar distância de lançamento;
+o alvo é o local do Pato naquele instante, permitindo desvio, sem homing e sem
+indicador antecipando a área no chão. Esta revisão substitui a primeira amostra
+estática apresentada. A integração usa os tempos de ataque já autorados; raio
+inicial 0,18 e abertura 0,15 s são escolhas técnicas editáveis, não aprovação de
+balanceamento. Área efetiva acompanha o desenho durante abertura; dano de
+chegada não usa antecipadamente o raio final. Fonte/direitos e limites de aceite
+estão em [manifesto](art-audio-manifest.md) e [relatório T029](test-report-t029.md).

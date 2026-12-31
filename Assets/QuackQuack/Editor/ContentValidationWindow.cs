@@ -176,6 +176,7 @@ namespace QuackQuack.Editor
                 case PrototypeRelicCatalog c: valid = c.IsValid(out reason); break;
                 case FrogKingSettings s: valid = s.IsValid(out reason); break;
                 case EnemyBehaviorSettings s: valid = s.IsValid; break;
+                case SpiderWebVisualDefinition s: valid = s.IsValid; break;
                 case LakeRunSettings s: valid = s.IsValid; break;
                 case ResultsProgressionDefinition d:
                     try { d.CreateRules(); } catch (ArgumentException e) { valid = false; reason = e.Message; }

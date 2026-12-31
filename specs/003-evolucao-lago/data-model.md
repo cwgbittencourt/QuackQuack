@@ -106,6 +106,9 @@ SpiderWebState: EntityId, OwnerEntityId, posição/raio, aviso/ativa/restante,
 identidades de origem e flags necessárias à limpeza. Aranha recebe speedFactor=2
 se dona válida e há ao menos uma teia própria ativa contendo o jogador; caso
 contrário=1, sem empilhamento. Sinais de preparação e slow existente são distintos.
+Revisão T029: preservar também origem de voo (LaunchPosition), destino fixo,
+Age/Duration e política por revisão de conteúdo; raio efetivo e pose de
+voo/expansão derivam desses dados. Não recapturar o alvo após restaurar.
 
 ContactState registra próximo instante elegível; contato continuado usa AttackInterval
 autorado e regra vigente de invulnerabilidade. Não resetar timer em cada frame,
