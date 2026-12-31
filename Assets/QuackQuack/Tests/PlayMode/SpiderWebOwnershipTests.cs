@@ -1,0 +1,305 @@
+#if UNITY_EDITOR
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using NUnit.Framework;
+using QuackQuack.Content.Characters;
+using QuackQuack.Content.Enemies;
+using QuackQuack.Core.Combat;
+using QuackQuack.Core.Run;
+using QuackQuack.Core.Shared;
+using QuackQuack.Gameplay.Enemies;
+using QuackQuack.Gameplay.Player;
+using QuackQuack.Platform.Input;
+using QuackQuack.Systems.Combat;
+using QuackQuack.Systems.Pooling;
+using QuackQuack.Systems.Spawning;
+using UnityEditor;
+using UnityEngine;
+using Object = UnityEngine.Object;
+
+namespace QuackQuack.Tests.PlayMode
+{
+    // FR-006/C3. Exercise real casts, effects, leases and movement, without a replacement web resolver.
+    // Missing 2x ownership behavior intentionally remains red for T028; artwork/save are T029/T030.
+    public class SpiderWebOwnershipTests
+    {
+        private sealed class NoInput : IPlayerInput { public PlayerCommand Read() => default; }
+        private GameObject root;
+        private PlayerController player;
+        private RunState run;
+        private PoolService pools;
+        private GameplayEventBus events;
+        private SpawnDirector director;
+        private EnemyUpdateScheduler scheduler;
+        private EnemyDefinition spider, ant;
+        private EnemyBehaviorSettings settings;
+        private long request;
+        private readonly List<PooledEnemy> actors = new List<PooledEnemy>();
+
+        [SetUp]
+        public void SetUp()
+        {
+            root = new GameObject("T025 web ownership fixture"); actors.Clear(); request = 0;
+            run = new RunState(25); run.TryTransition(RunPhase.Playing);
+            pools = new PoolService(); events = new GameplayEventBus();
+            var duck = new GameObject("Player", typeof(PlayerController)); duck.transform.SetParent(root.transform);
+            player = duck.GetComponent<PlayerController>();
+            player.Initialize(Load<CharacterDefinition>("Assets/QuackQuack/Content/Characters/Pato.asset"), new NoInput(), run, events);
+            player.GetComponent<Rigidbody2D>().bodyType = RigidbodyType2D.Kinematic;
+            spider = Definition("aranha"); ant = Definition("formiga");
+            settings = Load<EnemyBehaviorSettings>("Assets/QuackQuack/Content/Enemies/Prototype/LakeBehaviorSettings.asset");
+            foreach (var definition in new[] { spider, ant }) PooledEnemy.RegisterPool(pools, definition, root.transform);
+            director = new SpawnDirector(run, pools, events, player.transform, new[] { spider, ant }, 6, 6, 6, 8, 0, 25, _ => { });
+            scheduler = root.AddComponent<EnemyUpdateScheduler>(); scheduler.AutomaticTick = false;
+            scheduler.Initialize(run, director, pools, events, player, settings, new[] { spider, ant });
+        }
+        [TearDown]
+        public void TearDown()
+        {
+            if (scheduler != null) scheduler.enabled = false;
+            director?.Dispose(); pools?.Dispose(); events?.Clear();
+            Object.DestroyImmediate(root); Object.DestroyImmediate(spider); Object.DestroyImmediate(ant);
+        }
+        private static T Load<T>(string path) where T : Object
+        {
+            var value = AssetDatabase.LoadAssetAtPath<T>(path);
+            Assert.That(value, Is.Not.Null, "T025_FIXTURE: missing authored asset " + path); return value;
+        }
+        private static void SetFloat(Object target, string name, float value)
+        { var serialized = new SerializedObject(target); serialized.FindProperty(name).floatValue = value; serialized.ApplyModifiedPropertiesWithoutUndo(); }
+        private static EnemyDefinition Definition(string id)
+        {
+            var definition = Object.Instantiate(Load<EnemyDefinition>("Assets/QuackQuack/Content/Enemies/Prototype/" + id + ".asset"));
+            var serialized = new SerializedObject(definition);
+            serialized.FindProperty("poolInitialSize").intValue = 3; serialized.FindProperty("poolMaxSize").intValue = 3;
+            serialized.ApplyModifiedPropertiesWithoutUndo(); return definition;
+        }
+        private void Tick(float seconds = .02f)
+        { run.Advance(seconds); scheduler.Advance(seconds); Physics2D.SyncTransforms(); }
+        private void PlacePlayer(Vector2 position)
+        {
+            player.transform.position = position; player.GetComponent<Rigidbody2D>().position = position;
+            player.GetComponent<Rigidbody2D>().linearVelocity = Vector2.zero; Physics2D.SyncTransforms();
+        }
+        private static void Place(PooledEnemy actor, Vector2 position)
+        { actor.transform.position = position; actor.Body.position = position; actor.State.TrySetPosition(actor.LeaseId, position); Physics2D.SyncTransforms(); }
+        private void ParkActors()
+        { for (int i = 0; i < actors.Count; i++) if (actors[i].IsReady) Place(actors[i], new Vector2(40 + i * 4, 0)); }
+        private PooledEnemy Spawn(EnemyDefinition definition = null)
+        {
+            definition ??= spider;
+            var leases = new HashSet<long>();
+            for (int i = 0; i < director.Capacity; i++) if (director.TryGetActive(i, out _, out long lease)) leases.Add(lease);
+            long id = ++request; Vector2 position = new Vector2(12 + id * 2, 0);
+            Assert.That(director.TryEnqueue(new SpawnRequest(id, "T025", definition.Id, 1,
+                new Rect(position.x, position.y, .001f, .001f), 0, EventPriority.Danger, long.MaxValue)), Is.True, "T025_FIXTURE: enqueue");
+            Assert.That(director.Process(id, new Rect(100, 100, 1, 1)), Is.EqualTo(1), "T025_FIXTURE: spawn");
+            for (int i = 0; i < director.Capacity; i++)
+                if (director.TryGetActive(i, out var actor, out long lease) && !leases.Contains(lease))
+                {
+                    actor.GetComponent<CombatTargetBinding>().Configure(scheduler, 1, 1);
+                    actors.Add(actor); return actor;
+                }
+            throw new InvalidOperationException("T025_FIXTURE: missing live actor lease");
+        }
+        private EnemyAreaEffect[] Effects() => Object.FindObjectsByType<EnemyAreaEffect>(FindObjectsSortMode.None)
+            .Where(effect => effect.LeaseId > 0 && pools.IsActive(effect, PoolFamily.Vfx)).ToArray();
+        private EnemyAreaEffect[] Webs(PooledEnemy owner) => Effects()
+            .Where(effect => !effect.Warning && effect.Owner == owner && effect.OwnerLease == owner.LeaseId).ToArray();
+        private EnemyAreaEffect Cast(PooledEnemy owner)
+        {
+            ParkActors();
+            var previous = new HashSet<long>(Webs(owner).Select(web => web.LeaseId));
+            float distance = owner.Definition.AttackRange * (1 + settings.PreferredRangeFraction) * .5f;
+            Place(owner, (Vector2)player.transform.position + Vector2.right * distance);
+            EnemyAreaEffect result = null;
+            int limit = (int)Math.Ceiling((owner.Definition.AttackInterval + owner.Definition.TelegraphSeconds + .2f) / .02f);
+            for (int i = 0; i < limit; i++)
+            {
+                Tick(); result = Webs(owner).FirstOrDefault(web => !previous.Contains(web.LeaseId));
+                if (result != null) break;
+            }
+            Assert.That(result, Is.Not.Null, "T025_FIXTURE: the real telegraph must produce an active web");
+            Tick(0); // Apply field membership without consuming lifetime or moving the actors.
+            return result;
+        }
+        private float SpeedFactor(PooledEnemy actor)
+        {
+            Assert.That(actor.IsReady, Is.True, "T025_FIXTURE: measure a valid actor");
+            // Beyond attack/preferred range: otherwise the WebCaster intentionally holds still.
+            Vector2 start = (Vector2)player.transform.position + Vector2.right * (spider.AttackRange + 2);
+            Place(actor, start); Tick();
+            float factor = Vector2.Distance(start, actor.Body.position) / (.02f * actor.Definition.MoveSpeed);
+            Debug.Log("T025_SPEED owner=" + actor.Definition.Id + " lease=" + actor.LeaseId + " factor=" + factor + " webs=" + Webs(actor).Length);
+            return factor;
+        }
+        private static void Factor(float observed, float expected, string context)
+        { Assert.That(observed, Is.EqualTo(expected).Within(.002f), "T028_PENDING: " + context); }
+        private static void Factors(float[] observed, float[] expected, string context)
+        { Assert.That(observed, Is.EqualTo(expected).Within(.002f), "T028_PENDING: " + context); }
+        private void LongLivedWebs() => SetFloat(spider, "effectDuration", 12);
+
+        [Test] public void ActiveWebCapturesItsAuthorLeasePositionRadiusAndLifetime()
+        {
+            var owner = Spawn(); var web = Cast(owner);
+            Assert.That(web.Owner, Is.SameAs(owner)); Assert.That(web.OwnerLease, Is.EqualTo(owner.LeaseId));
+            Assert.That(web.Warning, Is.False); Assert.That(web.Radius, Is.EqualTo(settings.FieldRadius));
+            Assert.That(web.Duration, Is.EqualTo(spider.EffectDuration)); Assert.That(web.SlowMultiplier, Is.EqualTo(spider.SlowMultiplier));
+            Assert.That(Vector2.Distance(web.transform.position, player.transform.position), Is.LessThan(.001f));
+            Assert.That(web.GetComponent<LineRenderer>().enabled, Is.True);
+        }
+        [Test] public void TelegraphDoesNotSlowPlayerAndCanceledWarningLeavesNoWebBonus()
+        {
+            var owner = Spawn(); Place(owner, Vector2.right * 3.8f); Tick(0);
+            Assert.That(Effects().Count(effect => effect.Warning && effect.Owner == owner), Is.EqualTo(1));
+            Assert.That(Webs(owner), Is.Empty); Assert.That(player.EnemySlowMultiplier, Is.EqualTo(1));
+            Assert.That(scheduler.ApplyControl(owner, owner.LeaseId, Vector2.zero, .1f), Is.True);
+            Tick(.12f); Assert.That(Webs(owner), Is.Empty); Factor(SpeedFactor(owner), 1, "a canceled warning is not an active web");
+        }
+        [TestCase(-.001f, 2)][TestCase(0, 2)][TestCase(.001f, 1)]
+        public void MembershipUsesTheRealRadiusIncludingItsBoundary(float offset, float expected)
+        {
+            var owner = Spawn(); var web = Cast(owner);
+            PlacePlayer((Vector2)web.transform.position + Vector2.up * (web.Radius + offset));
+            Factor(SpeedFactor(owner), expected, "center membership at radius offset " + offset);
+        }
+        [Test] public void EnterExitAndReentryRecomputeSpeedWithoutStacking()
+        {
+            var owner = Spawn(); var web = Cast(owner); Vector2 center = web.transform.position;
+            var observed = new List<float>();
+            foreach (bool inside in new[] { false, true, false, true })
+            { PlacePlayer(center + Vector2.up * (inside ? 0 : web.Radius + .01f)); observed.Add(SpeedFactor(owner)); }
+            Factors(observed.ToArray(), new[] { 1f, 2f, 1f, 2f }, "entry/exit/reentry");
+        }
+        [Test] public void OnlyTheSpiderOwningTheContainingWebReceivesTheBonus()
+        {
+            var owner = Spawn(); var other = Spawn(); Cast(owner);
+            float ownerFactor = SpeedFactor(owner), otherFactor = SpeedFactor(other);
+            Factors(new[] { ownerFactor, otherFactor }, new[] { 2f, 1f }, "owner only, not another spider");
+        }
+        [Test] public void NonSpiderEnemyDoesNotReceiveASpiderWebBonus()
+        {
+            var owner = Spawn(); var swarm = Spawn(ant); Cast(owner);
+            Factor(SpeedFactor(swarm), 1, "other enemy species keeps its authored movement speed");
+        }
+        [TestCase(1)][TestCase(2)][TestCase(3)]
+        public void OverlappingOwnWebsGrantExactlyTwoTimesNeverFourOrEight(int count)
+        {
+            LongLivedWebs(); var owner = Spawn();
+            for (int i = 0; i < count; i++) Cast(owner);
+            Assert.That(Webs(owner).Length, Is.EqualTo(count), "T025_FIXTURE: independently owned active effects must really overlap");
+            Factor(SpeedFactor(owner), 2, "any positive own-web count grants exactly 2x");
+        }
+        [Test] public void TwoOwnersInOverlappingWebsEachReceiveOnlyTheirOwnTwoTimesBonus()
+        {
+            var first = Spawn(); var second = Spawn(); Cast(first); Cast(second);
+            Assert.That(Webs(first).Length, Is.EqualTo(1)); Assert.That(Webs(second).Length, Is.EqualTo(1));
+            float a = SpeedFactor(first), b = SpeedFactor(second);
+            Factors(new[] { a, b }, new[] { 2f, 2f }, "two distinct authors, neither 4x");
+        }
+        [Test] public void BeingOnlyInAnotherSpidersWebDoesNotActivateTheOwnersDistantWeb()
+        {
+            LongLivedWebs(); var first = Spawn(); var second = Spawn(); Cast(first);
+            PlacePlayer(Vector2.up * (settings.FieldRadius * 3)); Cast(second);
+            float a = SpeedFactor(first), b = SpeedFactor(second);
+            Factors(new[] { a, b }, new[] { 1f, 2f }, "only the author of the containing web");
+        }
+        [Test] public void ExpirationOfOneOverlappingWebKeepsTwoTimesUntilTheLastExpires()
+        {
+            LongLivedWebs(); var owner = Spawn(); var first = Cast(owner); var second = Cast(owner);
+            long firstLease = first.LeaseId, secondLease = second.LeaseId;
+            float before = SpeedFactor(owner); ParkActors(); Tick(first.Duration - first.Age + .01f);
+            Assert.That(first.LeaseId, Is.Not.EqualTo(firstLease), "T025_FIXTURE: oldest web expired");
+            Assert.That(second.LeaseId, Is.EqualTo(secondLease), "T025_FIXTURE: newer web remains active");
+            float one = SpeedFactor(owner); ParkActors(); Tick(second.Duration - second.Age + .01f);
+            float none = SpeedFactor(owner);
+            Factors(new[] { before, one, none }, new[] { 2f, 2f, 1f }, "two webs, one remaining, last expired");
+        }
+        [Test] public void ExpiredWebReturnsItsOwnershipAndTimersToThePool()
+        {
+            var owner = Spawn(); var web = Cast(owner); ParkActors(); Tick(web.Duration + .01f);
+            Assert.That(Webs(owner), Is.Empty); Assert.That(web.Owner, Is.Null); Assert.That(web.OwnerLease, Is.Zero);
+            Assert.That(web.LeaseId, Is.Zero); Assert.That(web.Age, Is.Zero); Assert.That(web.Duration, Is.Zero);
+            Assert.That(web.Radius, Is.Zero); Assert.That(web.SlowMultiplier, Is.EqualTo(1));
+            Assert.That(web.GetComponent<LineRenderer>().enabled, Is.False);
+            Factor(SpeedFactor(owner), 1, "expired web cannot grant a bonus");
+        }
+        [Test] public void ReusedEffectHasOnlyItsNewOwnerLeaseAndLifetime()
+        {
+            var first = Spawn(); var oldWeb = Cast(first); long oldLease = oldWeb.LeaseId;
+            ParkActors(); Tick(oldWeb.Duration + .01f); ParkActors();
+            var second = Spawn(); var newWeb = Cast(second);
+            Assert.That(newWeb, Is.SameAs(oldWeb), "T025_FIXTURE: exercise the same effect object");
+            Assert.That(newWeb.LeaseId, Is.Not.EqualTo(oldLease)); Assert.That(newWeb.Owner, Is.SameAs(second));
+            Assert.That(newWeb.OwnerLease, Is.EqualTo(second.LeaseId)); Assert.That(newWeb.Age, Is.LessThan(.03f));
+            float a = SpeedFactor(first), b = SpeedFactor(second);
+            Factors(new[] { a, b }, new[] { 1f, 2f }, "former and current effect owner");
+        }
+        [TestCase(false)][TestCase(true)]
+        public void OwnerDeathOrDespawnDoesNotGiveItsWebToTheSameReusedEnemy(bool defeat)
+        {
+            var owner = Spawn(); var web = Cast(owner); long oldLease = owner.LeaseId;
+            if (defeat) Assert.That(owner.TakeDamage(oldLease, owner.State.Health, 25, 1), Is.True);
+            else Assert.That(owner.Despawn(oldLease), Is.True);
+            var reused = Spawn();
+            Assert.That(reused, Is.SameAs(owner), "T025_FIXTURE: same pooled spider, different logical lifetime");
+            Assert.That(reused.LeaseId, Is.Not.EqualTo(oldLease));
+            Assert.That(web.OwnerLease, Is.Not.EqualTo(reused.LeaseId));
+            Factor(SpeedFactor(reused), 1, "an old owner's web cannot belong to the new spider lease");
+        }
+        [Test] public void NewLeaseNeedsItsNewWebInsteadOfItsPreviousWebAtAnotherPosition()
+        {
+            LongLivedWebs(); var owner = Spawn(); var oldWeb = Cast(owner); Vector2 oldCenter = oldWeb.transform.position;
+            long oldLease = owner.LeaseId; Assert.That(owner.Despawn(oldLease), Is.True);
+            var reused = Spawn(); Assert.That(reused, Is.SameAs(owner));
+            PlacePlayer(Vector2.up * settings.FieldRadius * 3); var newWeb = Cast(reused); Vector2 newCenter = newWeb.transform.position;
+            PlacePlayer(oldCenter); float old = SpeedFactor(reused);
+            PlacePlayer(newCenter); float current = SpeedFactor(reused);
+            Factors(new[] { old, current }, new[] { 1f, 2f }, "previous and current enemy lifetime");
+        }
+        [Test] public void DeathOfOneAuthorDoesNotCancelAnotherAuthorsBonus()
+        {
+            var first = Spawn(); var second = Spawn(); Cast(first); Cast(second);
+            Assert.That(first.TakeDamage(first.LeaseId, first.State.Health, 25, 1), Is.True);
+            Tick(0); Assert.That(Webs(second).Length, Is.EqualTo(1));
+            Factor(SpeedFactor(second), 2, "surviving author still has its own active web");
+        }
+        [Test] public void PauseFreezesAgeMovementAndSlowAndResumeRetainsTheSameOwnership()
+        {
+            var owner = Spawn(); var web = Cast(owner); ParkActors();
+            Assert.That(run.TryTransition(RunPhase.Paused), Is.True);
+            float age = web.Age, slow = player.EnemySlowMultiplier; double clock = run.ElapsedSeconds;
+            var position = owner.Body.position; long lease = web.LeaseId; Tick(web.Duration + 1);
+            Assert.That(web.Age, Is.EqualTo(age)); Assert.That(run.ElapsedSeconds, Is.EqualTo(clock));
+            Assert.That(owner.Body.position, Is.EqualTo(position)); Assert.That(player.EnemySlowMultiplier, Is.EqualTo(slow));
+            Assert.That(web.LeaseId, Is.EqualTo(lease)); Assert.That(web.OwnerLease, Is.EqualTo(owner.LeaseId));
+            Assert.That(run.TryResume(), Is.True); Factor(SpeedFactor(owner), 2, "resume the same valid web, without new stacking");
+        }
+        [TestCase(1)][TestCase(2)]
+        public void ExistingPlayerSlowRemainsSingleAndRestoresOutsideTheWeb(int count)
+        {
+            LongLivedWebs(); var owner = Spawn();
+            for (int i = 0; i < count; i++) Cast(owner);
+            ParkActors(); Tick(0); Assert.That(player.EnemySlowMultiplier, Is.EqualTo(spider.SlowMultiplier));
+            player.ApplyCommand(new PlayerCommand(Vector2.right));
+            player.SendMessage("FixedUpdate", SendMessageOptions.RequireReceiver);
+            Assert.That(player.GetComponent<Rigidbody2D>().linearVelocity.magnitude,
+                Is.EqualTo(player.Definition.LandSpeed * spider.SlowMultiplier).Within(.001f));
+            PlacePlayer(Vector2.up * (settings.FieldRadius + .01f)); Tick(0);
+            Assert.That(player.EnemySlowMultiplier, Is.EqualTo(1));
+        }
+        [Test] public void SchedulerDisableClearsEffectsAndSlowWithoutLeavingABonus()
+        {
+            var owner = Spawn(); Cast(owner); scheduler.enabled = false;
+            Assert.That(scheduler.ActiveEffectCount, Is.Zero); Assert.That(player.EnemySlowMultiplier, Is.EqualTo(1));
+            scheduler.enabled = true; Factor(SpeedFactor(owner), 1, "cleared scheduler has no active web");
+        }
+        [Test] public void TerminalRunReleasesFieldsAndPlayerSlow()
+        {
+            var owner = Spawn(); Cast(owner); Assert.That(run.TryTransition(RunPhase.Lost), Is.True);
+            Assert.That(scheduler.ActiveEffectCount, Is.Zero); Assert.That(player.EnemySlowMultiplier, Is.EqualTo(1));
+        }
+    }
+}
+#endif
