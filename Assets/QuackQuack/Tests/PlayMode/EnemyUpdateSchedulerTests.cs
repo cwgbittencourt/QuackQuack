@@ -1,6 +1,7 @@
 #if UNITY_EDITOR
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Reflection;
 using NUnit.Framework;
 using QuackQuack.Content.Characters;
@@ -99,6 +100,28 @@ namespace QuackQuack.Tests.PlayMode
             Assert.That(enemy.Shape.Distance(player.GetComponent<CircleCollider2D>()).distance,Is.GreaterThan(0));
         }
         private void Advance(float seconds){run.Advance(seconds);scheduler.Advance(seconds);Physics2D.SyncTransforms();}
+
+        [TestCase(EnemyRole.WebCaster,false)][TestCase(EnemyRole.WebCaster,true)]
+        [TestCase(EnemyRole.SlowingTrail,false)][TestCase(EnemyRole.SlowingTrail,true)]
+        [TestCase(EnemyRole.Charger,false)][TestCase(EnemyRole.Charger,true)]
+        public void SnapshotRestoresWarningTrailAndChargeClocks(EnemyRole role,bool active)
+        {
+            Spawn(role);Advance(0);Advance(active?.23f:.05f);
+            using(var restored=new EnemySnapshotRoundTrip(player,run,director,scheduler,definitions,settings))
+            {
+                restored.EqualToCaptured();Assert.That(restored.Publications,Is.Zero);Assert.That(restored.Rewards,Is.Zero);
+                foreach(var field in restored.Adapter.RestoredRoot.GetComponentsInChildren<EnemyAreaEffect>(true))
+                    Assert.That(field.GetComponent<AudioSource>().isPlaying,Is.False,"loading must not restart the warning cue");
+                restored.Resume();Advance(.02f);restored.Tick(.02f);
+                Assert.That(restored.Player.EnemySlowMultiplier,Is.EqualTo(player.EnemySlowMultiplier));
+                var after=EnemySnapshotRoundTrip.Capture(player,run,director,scheduler,definitions,settings);
+                var actual=restored.ExportRestored().EnemyScheduler;var expected=after.Payload.EnemyScheduler;
+                Assert.That(actual.Clock,Is.EqualTo(expected.Clock));Assert.That(actual.Tick,Is.EqualTo(expected.Tick));
+                Assert.That(actual.Correlation,Is.EqualTo(expected.Correlation));Assert.That(actual.Cursor,Is.EqualTo(expected.Cursor));
+                Assert.That(actual.Slots.Select(s=>(s.NextAttack,s.NextContact,s.WarningUntil,s.ChargeFrom,s.ChargeUntil,s.HeadingX,s.HeadingY)),
+                    Is.EqualTo(expected.Slots.Select(s=>(s.NextAttack,s.NextContact,s.WarningUntil,s.ChargeFrom,s.ChargeUntil,s.HeadingX,s.HeadingY))));
+            }
+        }
 
         [TestCase(0f,0f)] [TestCase(0.5f,0f)] [TestCase(0f,90f)] [TestCase(0.5f,90f)]
         [TestCase(0f,180f)] [TestCase(0.5f,180f)] [TestCase(0f,270f)] [TestCase(0.5f,270f)]

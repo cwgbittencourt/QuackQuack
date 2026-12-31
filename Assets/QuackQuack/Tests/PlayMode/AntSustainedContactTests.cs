@@ -8,6 +8,7 @@ using System.Linq;
 using System.Reflection;
 using NUnit.Framework;
 using QuackQuack.Content.Enemies;
+using QuackQuack.Content.Catalogs;
 using QuackQuack.Core.Combat;
 using QuackQuack.Core.Run;
 using QuackQuack.Core.Shared;
@@ -187,6 +188,36 @@ namespace QuackQuack.Tests.PlayMode
         {
             Spawn(Vector2.right * .9f); float health = player.State.Health;
             Advance(ant.AttackInterval * 5 + .5); AssertPulses(6, health);
+            yield return null;
+        }
+        [UnityTest]
+        public IEnumerator SnapshotRestoresContactDeadlineImmunityAndSubsequentPulsesWithoutRestarting()
+        {
+            var actor=Spawn(Vector2.right*.9f);UntilHit(1);Advance(.2);
+            var catalog=AssetDatabase.LoadAssetAtPath<LakeEncounterCatalog>("Assets/QuackQuack/Content/Catalogs/LakeEncounterCatalog.asset");
+            var boundary=director.CaptureCoordinator;Physics2D.simulationMode=SimulationMode2D.FixedUpdate;
+            Assert.That(boundary.TryRequestCapture(()=>EnemySnapshotRoundTrip.Capture(player,run,director.Spawns,director.Scheduler,catalog.GetAllEnemies(),catalog.BehaviorSettings)),Is.True);
+            for(int i=0;i<120&&!boundary.IsFrozen;i++)yield return null;
+            Assert.That(boundary.LastFailure,Is.Null);Assert.That(boundary.LastSnapshot,Is.Not.Null);
+            Physics2D.simulationMode=SimulationMode2D.Script;
+            using(var restored=new EnemySnapshotRoundTrip(player,run,director.Spawns,director.Scheduler,catalog.GetAllEnemies(),catalog.BehaviorSettings,captured:boundary.LastSnapshot))
+            {
+                Assert.That(boundary.TryReleaseCapture(),Is.True);
+                restored.EqualToCaptured();Assert.That(restored.Publications,Is.Zero);Assert.That(restored.Rewards,Is.Zero);
+                var enemy=restored.Adapter.RestoredActors.Values.Single();Assert.That(enemy.LeaseId,Is.Not.EqualTo(actor.LeaseId));
+                float before=restored.Player.State.Health;
+                restored.Tick(2);Assert.That(restored.Player.State.Health,Is.EqualTo(before));
+                restored.Resume();
+                int originalHits=hits.Count;
+                for(int i=0;i<(int)Math.Ceiling(ant.AttackInterval*3/.02f);i++)
+                {
+                    Place(actor,(Vector2)player.transform.position+Vector2.right*.3f);
+                    Place(enemy,(Vector2)restored.Player.transform.position+Vector2.right*.3f);
+                    run.Advance(.02f);director.Scheduler.Advance(.02f);restored.Tick(.02f);
+                    Assert.That(restored.Player.State.Health,Is.EqualTo(player.State.Health),"same damage eligibility at tick "+i);
+                }
+                Assert.That(hits.Count-originalHits,Is.GreaterThanOrEqualTo(2));Assert.That(restored.Rewards,Is.Zero);
+            }
             yield return null;
         }
         [UnityTest]

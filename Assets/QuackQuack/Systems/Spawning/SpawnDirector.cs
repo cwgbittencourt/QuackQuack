@@ -35,6 +35,9 @@ namespace QuackQuack.Systems.Spawning
         public RandomStreamState ExportRandomState() => random.ExportState();
         private bool disposed, processing;
         public int Capacity => active.Length;
+        internal bool IsRestoreComposition(RunState candidate,PoolService owner,Transform player)=>
+            !disposed&&ReferenceEquals(run,candidate)&&ReferenceEquals(pools,owner)&&target==player&&
+            run.IsRestorePreparing&&lastTick==-1&&lastRequest==0&&pendingCount==0&&ActiveCount==0;
         private int activeLimit;
         public int ActiveLimit { get => activeLimit; set { if (value <= 0 || value > active.Length) throw new ArgumentOutOfRangeException(nameof(value)); activeLimit = value; } }
         public int PendingCount => pendingCount;
@@ -125,6 +128,12 @@ namespace QuackQuack.Systems.Spawning
             enemy=null; leaseId=0;
             if(slot<0 || slot>=active.Length || !Live(active[slot])) return false;
             enemy=active[slot].Enemy; leaseId=active[slot].Id; return true;
+        }
+        internal void AttachRestored(int slot,PooledEnemy enemy)
+        {
+            if(!run.IsRestorePreparing||slot<0||slot>=active.Length||Live(active[slot])||enemy==null||!enemy.IsReady)
+                throw new InvalidOperationException("Invalid restored director slot.");
+            active[slot]=new Lease{Enemy=enemy,Id=enemy.LeaseId};
         }
         private bool Live(Lease value) => value.Enemy!=null && value.Enemy.LeaseId==value.Id && pools.IsActive(value.Enemy,PoolFamily.Enemy);
         private void Prune() { for(int i=0;i<active.Length;i++) if(!Live(active[i])) active[i]=default; }

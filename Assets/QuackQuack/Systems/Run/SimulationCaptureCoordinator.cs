@@ -58,6 +58,8 @@ namespace QuackQuack.Systems.Run
         }
 
         internal RunState CaptureRun => run;
+        internal bool ExportBodySimulated(Rigidbody2D body)=>motions.TryGetValue(body,out var motion)?motion.Simulated:body.simulated;
+        internal bool ExportBodyAwake(Rigidbody2D body)=>motions.TryGetValue(body,out var motion)?motion.Awake:body.IsAwake();
 
         public bool TryRequestCapture(Func<SaveEnvelope> export)
         {
@@ -186,6 +188,8 @@ namespace QuackQuack.Systems.Run
         {if(Thread.CurrentThread.ManagedThreadId!=thread)throw new InvalidOperationException("Capture belongs to the simulation thread.");}
         private sealed class Motion
         {
+            public bool Simulated=>simulated;
+            public bool Awake=>awake;
             private readonly bool simulated,awake;
             private Vector2 velocity;
             private float angular;

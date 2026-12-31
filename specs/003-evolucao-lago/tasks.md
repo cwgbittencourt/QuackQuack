@@ -1,7 +1,7 @@
 # Tasks: Evolução do Lago
 
 **Input**: [spec](spec.md), [plan](plan.md), [decisões](decisions.md), [pesquisa](research.md), [modelo](data-model.md), [contratos C1–C9](contracts/gameplay-contracts.md), [quickstart](quickstart.md).
-**Status**: T001–T029 concluídas no escopo de cada task. T029 integra teia reconhecível conforme revisão do usuário: sai pequena da Aranha, viaja ao alvo fixado no lançamento e expande até 1,5, sem indicador prévio de área; desenho, slow e bônus compartilham raio efetivo. 35/35 testes de teias, 23/23 de contato e 170/170 de legibilidade verdes. Suítes completas: 1.246/1.246 EditMode e 1.027/1.027 PlayMode, sem falhas/ignorados. T027 concluiu investigação sem reproduzir dano único ou alterar combate. T022 validada no Windows/Xbox Series; teclado, outros controles e Android permanecem pendentes, sem aceite inferido. Reteste do ajuste exclusivo do laboratório T022 dispensado pelo usuário. T030–T107 pendentes. Evidências em [T029](test-report-t029.md), [manifesto](art-audio-manifest.md), [T028](test-report-t028.md) e [validação US1](validation-us1.md); sem alegar save completo, novo aceite físico/Android ou feature concluída.
+**Status**: T001–T030 concluídas no escopo de cada task. T030 implementa o adapter de inimigos/contato/efeitos: religações por EntityId, novos ciclos do pool, clocks e teia em voo/expansão, sem dano/recompensa na carga. 56/56 testes de teias, 24/24 de contato e 170/170 de legibilidade verdes. Suítes completas: 1.246/1.246 EditMode e 1.055/1.055 PlayMode, sem falhas/ignorados. T029 integra a arte/lançamento conforme revisão do usuário; T027 concluiu investigação sem reproduzir dano único ou alterar combate. T022 validada no Windows/Xbox Series; teclado, outros controles e Android permanecem pendentes, sem aceite inferido. Reteste do ajuste exclusivo do laboratório T022 dispensado pelo usuário. T031–T107 pendentes. Evidências em [T030](test-report-t030.md), [T029](test-report-t029.md), [manifesto](art-audio-manifest.md) e [validação US1](validation-us1.md); sem alegar save completo, carga em novo processo, novo aceite físico/Android ou feature concluída.
 **Base**: `42117fb`; IDs locais da feature **003**. Não substituir tasks da 001/002.
 **Tests**: obrigatórios pela spec/constituição; regras, integração, player, save em novo processo, entrada física, gameplay e desempenho são evidências distintas.
 **Execution**: uma task por solicitação ou intervalo explícito; validar, registrar limitações, atualizar somente checkbox executado e fazer commit lógico. Não executar esta lista inteira automaticamente.
@@ -69,7 +69,7 @@
 - [x] T027 [US2] Corrigir somente a causa reproduzida de contato em `Assets/QuackQuack/Gameplay/Enemies/EnemyUpdateScheduler.cs`, respeitando NextContact/AttackInterval e invulnerabilidade; se relato não reproduzir, registrar condições e não inventar alteração de dano; comprovar T024.
 - [x] T028 [US2] Implementar estado de teia/autoria e bônus condicional em `Assets/QuackQuack/Gameplay/Enemies/SpiderWebState.cs`, integrado ao scheduler: "dona válida e há ao menos uma teia própria ativa contendo o jogador" resulta 2×, caso contrário 1×; preservar slow existente.
 - [x] T029 [US2] Produzir/integrar teia reconhecível via `Assets/QuackQuack/Editor/SpiderWebVisualSetup.cs` e `Assets/QuackQuack/Art/LakeCartoon/Combat/`, com fonte/licença/raio em `specs/003-evolucao-lago/art-audio-manifest.md`; revisar amostra antes da integração final e validar T025.
-- [ ] T030 [US2] Exportar autoria, contato e efeitos em `Assets/QuackQuack/Systems/Save/EnemyEffectsSnapshotAdapter.cs`, religações por EntityId, clocks/timers, não leases antigas; incluir round-trip e reset nas fixtures T024/T025.
+- [x] T030 [US2] Exportar autoria, contato e efeitos em `Assets/QuackQuack/Systems/Save/EnemyEffectsSnapshotAdapter.cs`, religações por EntityId, clocks/timers, não leases antigas; incluir round-trip e reset nas fixtures T024/T025.
 - [ ] T031 [US2] Executar roteiro de contato/teia/clareza em `specs/003-evolucao-lago/validation-us2.md` no produto Windows/Android disponível; registrar sorting sob carga e limites de evidência sem inferir dificuldade global.
 
 ## Phase 5: US3 — Mundo procedural e cronograma (P1)
@@ -361,7 +361,7 @@ da T018 resolvidas; 1.229/1.229 EditMode, 766/766 PlayMode e 104/104 no reteste 
 integração após ajuste de schema. Build normal Windows IL2CPP e roteiro físico
 aprovados pelo usuário; nenhum aceite Android/desempenho inferido. T020/T021/T022
 preservadas para visual restante, adapters concretos e aceite transversal.
-Próximo incremento sugerido: `/speckit-implement 003 T030`. Pendências de hardware/participantes/retorno Android
+Próximo incremento sugerido: `/speckit-implement 003 T031`. Pendências de hardware/participantes/retorno Android
 das features anteriores permanecem em suas próprias tasks.
 
 T020 concluída em 30/12/2026: [arcos, orientação e evidências](test-report-t020.md).

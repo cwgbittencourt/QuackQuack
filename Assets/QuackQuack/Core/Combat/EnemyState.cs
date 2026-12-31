@@ -1,6 +1,7 @@
 using System;
 using UnityEngine;
 using QuackQuack.Core.Shared;
+using QuackQuack.Core.Run;
 
 namespace QuackQuack.Core.Combat
 {
@@ -39,6 +40,20 @@ namespace QuackQuack.Core.Combat
         public Vector2 Knockback { get; private set; }
         public float InterruptionRemaining { get; private set; }
         public int TargetId { get; private set; }
+        public bool EncounterScaled => encounterScaled;
+        public int ExperienceReward => experience;
+        public int CoinReward => coins;
+
+        public void RestoreActive(long leaseId, SessionActor data, int targetId)
+        {
+            var runtime=data.EnemyRuntime;
+            if(!TryActivate(leaseId,data.ContentId,SnapshotValue.Single(data.MaxHealth),runtime.Experience,runtime.Coins,
+                new Vector2(SnapshotValue.Single(runtime.StateX),SnapshotValue.Single(runtime.StateY)),targetId) ||
+                data.Health<=0||data.Health>data.MaxHealth ||
+                !TrySetControl(leaseId,new Vector2(SnapshotValue.Single(data.KnockbackX),SnapshotValue.Single(data.KnockbackY)),
+                    SnapshotValue.Single(runtime.InterruptionRemaining)))throw new ArgumentException("Invalid restored enemy state.");
+            Health=SnapshotValue.Single(data.Health);encounterScaled=runtime.EncounterScaled;
+        }
 
         public bool TryGetSpecialSnapshot(long expectedLease, int instanceId, string encounterId, string displayName,
             Vector3 anchor, out SpecialEnemySnapshot snapshot)

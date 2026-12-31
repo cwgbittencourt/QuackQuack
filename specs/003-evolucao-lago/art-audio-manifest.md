@@ -66,3 +66,7 @@ destino fixo, fase Warning, Age/Duration, raio máximo, slow, autoria por Entity
 relações do slot e deadlines. Raio efetivo e pose visual são derivados da mesma
 política, identificada pela revisão de conteúdo. Leases locais não são IDs
 duráveis. A T029 não implementa nem declara concluído o salvamento desses efeitos.
+
+Esse capturador de produtor foi implementado na [T030](test-report-t030.md),
+incluindo origem/destino, fase/clock e autoria histórica. Persistência de toda a
+sessão em arquivo/novo processo continua nos gates próprios; não é aceite da T029.

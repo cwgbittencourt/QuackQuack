@@ -14,6 +14,7 @@ using QuackQuack.Platform.Input;
 using QuackQuack.Systems.Combat;
 using QuackQuack.Systems.Pooling;
 using QuackQuack.Systems.Spawning;
+using QuackQuack.Systems.Save;
 using UnityEditor;
 using UnityEngine;
 using Object = UnityEngine.Object;
@@ -86,7 +87,7 @@ namespace QuackQuack.Tests.PlayMode
         { actor.transform.position = position; actor.Body.position = position; actor.State.TrySetPosition(actor.LeaseId, position); Physics2D.SyncTransforms(); }
         private void ParkActors()
         { for (int i = 0; i < actors.Count; i++) if (actors[i].IsReady) Place(actors[i], new Vector2(40 + i * 4, 0)); }
-        private PooledEnemy Spawn(EnemyDefinition definition = null)
+        private PooledEnemy Spawn(EnemyDefinition definition = null,bool configure=true)
         {
             definition ??= spider;
             var leases = new HashSet<long>();
@@ -98,7 +99,7 @@ namespace QuackQuack.Tests.PlayMode
             for (int i = 0; i < director.Capacity; i++)
                 if (director.TryGetActive(i, out var actor, out long lease) && !leases.Contains(lease))
                 {
-                    actor.GetComponent<CombatTargetBinding>().Configure(scheduler, 1, 1);
+                    if(configure)actor.GetComponent<CombatTargetBinding>().Configure(scheduler, 1, 1);
                     actors.Add(actor); return actor;
                 }
             throw new InvalidOperationException("T025_FIXTURE: missing live actor lease");
@@ -348,6 +349,164 @@ namespace QuackQuack.Tests.PlayMode
             return Effects().Single(e => e.Warning && e.Owner == owner);
         }
         private static Transform Silk(EnemyAreaEffect effect) => effect.transform.Find("Spider web");
+
+        private EnemySnapshotRoundTrip RoundTrip(Action<SaveEnvelope> alter=null,bool failure=false)=>
+            new EnemySnapshotRoundTrip(player,run,director,scheduler,new[]{spider,ant},settings,alter,failure);
+
+        [TestCase(0)][TestCase(1)][TestCase(2)]
+        public void SnapshotRoundTripRetainsFlightExpansionAndActiveWebExactly(int phase)
+        {
+            var owner=Spawn();EnemyAreaEffect effect;
+            if(phase==0){effect=Launch(owner);Tick(.21f);}
+            else {effect=Cast(owner);ParkActors();Tick(phase==1?.04f:.3f);}
+            long lease=effect.LeaseId;var position=Silk(effect).position;var scale=Silk(effect).localScale;
+            using(var restored=RoundTrip())
+            {
+                restored.EqualToCaptured();Assert.That(restored.Publications,Is.Zero);Assert.That(restored.Rewards,Is.Zero);
+                Assert.That(restored.Context.Run.IsSimulating,Is.False);Assert.That(restored.Adapter.RestoredRoot.activeInHierarchy,Is.False);
+                long id=restored.Envelope.Payload.SpiderWebs.Single().EntityId;
+                var copy=Object.FindObjectsByType<EnemyAreaEffect>(FindObjectsInactive.Include,FindObjectsSortMode.None)
+                    .Single(e=>e.GetInstanceID()==restored.Context.ResolveRuntimeEntity(id));
+                Assert.That(copy.LeaseId,Is.Not.EqualTo(lease));Assert.That(Silk(copy).position,Is.EqualTo(position));
+                Assert.That(Silk(copy).localScale,Is.EqualTo(scale));
+                restored.Tick(2);restored.EqualToCaptured(); // staged paused graph cannot advance
+                restored.Resume();Tick(.02f);restored.Tick(.02f);
+                Assert.That(copy.Age,Is.EqualTo(effect.Age));Assert.That(Silk(copy).position,Is.EqualTo(Silk(effect).position));
+                Assert.That(Silk(copy).localScale,Is.EqualTo(Silk(effect).localScale));
+            }
+        }
+        [TestCase(false)][TestCase(true)]
+        public void SnapshotDoesNotGiveADeadAuthorsWebToItsReusedEnemy(bool reuse)
+        {
+            var owner=Spawn();var effect=Cast(owner);ParkActors();
+            Assert.That(owner.Despawn(owner.LeaseId),Is.True);if(reuse)Spawn();
+            using(var restored=RoundTrip())
+            {
+                restored.EqualToCaptured();Assert.That(restored.Envelope.Payload.SpiderWebs.Single().OwnerDead,Is.True);
+                restored.Resume();restored.Tick(0);
+                Assert.That(restored.Player.EnemySlowMultiplier,Is.EqualTo(spider.SlowMultiplier));
+                var runtimeId=restored.Context.ResolveRuntimeEntity(restored.Envelope.Payload.SpiderWebs.Single().EntityId);
+                var copy=Object.FindObjectsByType<EnemyAreaEffect>(FindObjectsSortMode.None).Single(e=>e.GetInstanceID()==runtimeId);
+                Assert.That(copy.WebState.IsActive,Is.False);Assert.That(copy.Owner,Is.Null);
+                Assert.That(restored.Rewards,Is.Zero);
+            }
+        }
+        [Test] public void SnapshotRetainsOverlappingOwnersAndExpiresWithoutReemittingRewards()
+        {
+            LongLivedWebs();var first=Spawn();var second=Spawn();Cast(first);Cast(first);Cast(second);ParkActors();Tick(.2f);
+            using(var restored=RoundTrip())
+            {
+                restored.EqualToCaptured();restored.Resume();
+                foreach(var pair in restored.Adapter.RestoredActors)
+                {Place(pair.Value,(Vector2)restored.Player.transform.position+Vector2.right*6);}
+                restored.Tick(.02f);
+                foreach(var pair in restored.Adapter.RestoredActors)
+                    Assert.That(pair.Value.Body.position.x,Is.EqualTo(6-spider.MoveSpeed*.02f*2).Within(.002f));
+                restored.Tick(13);Assert.That(restored.Adapter.RestoredScheduler.ActiveEffectCount,Is.Zero);
+                Assert.That(restored.Rewards,Is.Zero);
+            }
+        }
+        [TestCase(0)][TestCase(1)][TestCase(2)][TestCase(3)][TestCase(4)][TestCase(5)][TestCase(6)][TestCase(7)]
+        public void SnapshotRejectsBrokenEnemyRelationshipsBeforeCreatingActors(int mutation)
+        {
+            var owner=Spawn();Launch(owner);
+            Assert.Throws<ArgumentException>(()=>{using var r=RoundTrip(e=>
+            {
+                var s=e.Payload;
+                if(mutation==0)s.EnemyScheduler.Slots[0].WarningEntityId=99999;
+                if(mutation==1)s.SpiderWebs[0].EnemyField.LaunchX=double.NaN;
+                if(mutation==2)s.EnemyScheduler.Slots[0].NextContact=double.PositiveInfinity;
+                if(mutation==3)s.Actors[0].EnemyRuntime.DirectorSlot=s.EnemyScheduler.Capacity;
+                if(mutation==4)s.SpiderWebs[0].EnemyField=null;
+                if(mutation==5)s.SpiderWebs[0].EnemyField.AudioSample=int.MaxValue;
+                if(mutation==6)s.EnemyScheduler.Slots[0].WarningUntil+=1;
+                if(mutation==7)s.Actors[0].EnemyRuntime.Constraints=64;
+            });});
+        }
+        [Test] public void SnapshotRollbackReleasesThePrivateGraphWithoutTouchingTheSource()
+        {
+            var owner=Spawn();var web=Cast(owner);long lease=web.LeaseId;
+            Assert.Throws<InvalidOperationException>(()=>{using var r=RoundTrip(failure:true);});
+            Assert.That(web.LeaseId,Is.EqualTo(lease));Assert.That(web.WebState.IsActive,Is.True);
+            Assert.That(owner.IsReady,Is.True);
+        }
+        [Test] public void SnapshotRetainsScaledDamagedEnemyAndInterruptedKnockback()
+        {
+            var owner=Spawn(configure:false);Assert.That(owner.ConfigureEncounter(1.75f,1.5f),Is.True);
+            Assert.That(owner.TakeDamage(owner.LeaseId,2,1,1),Is.True);
+            Tick(0);
+            Assert.That(scheduler.ApplyControl(owner,owner.LeaseId,Vector2.left*3,.3f),Is.True);Tick(.02f);
+            using(var restored=RoundTrip())
+            {
+                restored.EqualToCaptured();var copy=restored.Adapter.RestoredActors.Values.Single();
+                Assert.That(copy.DamageMultiplier,Is.EqualTo(1.5f));Assert.That(copy.State.Health,Is.EqualTo(owner.State.Health));
+                Assert.That(copy.ConfigureEncounter(2,2),Is.False,"already scaled encounter must stay idempotent");
+                restored.Resume();Tick(.02f);restored.Tick(.02f);
+                Assert.That(copy.State.Knockback,Is.EqualTo(owner.State.Knockback));
+                Assert.That(copy.State.InterruptionRemaining,Is.EqualTo(owner.State.InterruptionRemaining));
+            }
+        }
+        [Test] public void SnapshotRelinksThePrimaryHitLedgerToTheRestoredCombatTarget()
+        {
+            var actor=Spawn();Place(actor,Vector2.right);Tick(0);Assert.That(player.ActivateQuack(),Is.True);
+            using(var restored=RoundTrip())
+            {
+                var hits=restored.Envelope.Payload.Player.PrimaryAttack.Hits;Assert.That(hits.Length,Is.EqualTo(1));
+                var copy=restored.Adapter.RestoredActors[hits[0].TargetEntityId];
+                Assert.That(restored.Context.ResolveRuntimeEntity(hits[0].TargetEntityId),Is.EqualTo(copy.GetComponent<QuackTarget>().GetInstanceID()));
+                var saved=restored.Player.ExportPrimarySnapshot(id=>id==restored.Player.GetInstanceID()?1:hits[0].TargetEntityId);
+                Assert.That(JsonUtility.ToJson(saved.PrimaryAttack),Is.EqualTo(JsonUtility.ToJson(restored.Envelope.Payload.Player.PrimaryAttack)));
+                restored.EqualToCaptured();
+            }
+        }
+        [Test] public void SnapshotRestoredLeaseReuseDoesNotInheritWebBuffOrDuplicateReward()
+        {
+            var actor=Spawn();actor.TakeDamage(actor.LeaseId,1,1,1);Cast(actor);ParkActors();
+            using(var restored=RoundTrip())
+            {
+                restored.Resume();var old=restored.Adapter.RestoredActors.Values.Single();long lease=old.LeaseId;
+                Assert.That(old.Despawn(lease),Is.True);
+                Assert.That(restored.Adapter.RestoredDirector.TryEnqueue(new SpawnRequest(1,"T030",spider.Id,1,new Rect(6,0,.001f,.001f),0,EventPriority.Danger,long.MaxValue)),Is.True);
+                Assert.That(restored.Adapter.RestoredDirector.Process(1,new Rect(100,100,1,1)),Is.EqualTo(1));
+                PooledEnemy reused=null;
+                for(int i=0;i<restored.Adapter.RestoredDirector.Capacity;i++)if(restored.Adapter.RestoredDirector.TryGetActive(i,out var enemy,out _))reused=enemy;
+                Assert.That(reused,Is.SameAs(old));Assert.That(reused.LeaseId,Is.Not.EqualTo(lease));
+                Assert.That(reused.State.Health,Is.EqualTo(spider.Health));Assert.That(reused.DamageMultiplier,Is.EqualTo(1));
+                var start=reused.Body.position;restored.Tick(.02f);
+                Assert.That(Vector2.Distance(start,reused.Body.position),Is.EqualTo(spider.MoveSpeed*.02f).Within(.002f),"retired author's web cannot grant 2x to a new lease");
+                Assert.That(reused.TakeDamage(reused.LeaseId,reused.State.Health,1,1),Is.True);
+                Assert.That(reused.TakeDamage(reused.LeaseId,100,1,1),Is.False);Assert.That(restored.Rewards,Is.EqualTo(1));
+            }
+        }
+        [Test] public void SnapshotPreservesNativeMotionWithoutAdvancingThePausedGraph()
+        {
+            var actor=Spawn();Tick(0);actor.Body.linearVelocity=new Vector2(1.25f,-.5f);actor.Body.angularVelocity=0;
+            actor.Body.rotation=30;actor.Body.constraints=RigidbodyConstraints2D.FreezePositionY;
+            using(var restored=RoundTrip())
+            {
+                restored.EqualToCaptured();var copy=restored.Adapter.RestoredActors.Values.Single();var before=copy.transform.position;
+                restored.Tick(1);Assert.That(copy.transform.position,Is.EqualTo(before));
+                restored.Resume();Assert.That(copy.Body.linearVelocity,Is.EqualTo(actor.Body.linearVelocity));
+                Assert.That(copy.Body.constraints,Is.EqualTo(actor.Body.constraints));
+                Assert.That(Mathf.Abs(Mathf.DeltaAngle(copy.Body.rotation,actor.Body.rotation)),Is.LessThan(.0001f));
+            }
+        }
+        [Test] public void SnapshotRejectsAForeignDirectorWithoutDisposingTheOriginalSession()
+        {
+            var actor=Spawn();Assert.That(actor.Despawn(actor.LeaseId),Is.True);
+            Assert.Throws<ArgumentException>(()=>
+            {using var restored=new EnemySnapshotRoundTrip(player,run,director,scheduler,new[]{spider,ant},settings,foreignDirector:true);});
+            Assert.That(director.TryEnqueue(new SpawnRequest(++request,"T030",ant.Id,1,new Rect(10,0,.01f,.01f),0,EventPriority.Danger,long.MaxValue)),Is.True);
+        }
+        [Test] public void SnapshotKeepsADisabledEnemyProducerDisabledAfterResume()
+        {
+            Spawn();Tick(0);scheduler.enabled=false;
+            using(var restored=RoundTrip())
+            {
+                restored.EqualToCaptured();restored.Resume();restored.Tick(.3f);
+                Assert.That(restored.Adapter.RestoredScheduler.enabled,Is.False);restored.EqualToCaptured();
+            }
+        }
 
         [Test] public void WebTravelsFromSpiderToLockedTargetWithoutGroundIndicatorOrHoming()
         {

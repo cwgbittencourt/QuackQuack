@@ -75,6 +75,14 @@ namespace QuackQuack.Core.Run
             ValidatePlayer(state.Player,graph);
             ValidateBuild(state.Build,state.Progression,graph);
             ValidateActors(state.Actors,graph);
+            if(state.EnemyScheduler!=null)
+            {
+                var scheduler=state.EnemyScheduler;NonNegative(scheduler.Clock);NonNegative(scheduler.Tick);NonNegative(scheduler.Correlation);
+                Require(scheduler.Capacity>0&&scheduler.Capacity<=400&&scheduler.Cursor>=0&&scheduler.Cursor<scheduler.Capacity,"Invalid enemy scheduler capacity/cursor.");
+                foreach(var slot in Items(scheduler.Slots,"Actors"))
+                {graph.Reference(slot.EntityId,true);graph.Reference(slot.WarningEntityId);Finite(slot.HeadingX,slot.HeadingY,slot.LockedX,slot.LockedY);
+                    NonNegative(slot.NextContact);NonNegative(slot.NextAttack);NonNegative(slot.WarningUntil);NonNegative(slot.ChargeFrom);NonNegative(slot.ChargeUntil);}
+            }
             foreach(var projectile in Items(state.Projectiles,"Projectiles"))
             {
                 Attack(projectile,graph); Defined(projectile.Phase); OptionalId(projectile.TrajectoryId);
@@ -147,7 +155,7 @@ namespace QuackQuack.Core.Run
                 NonNegative(hit.Damage);NonNegative(hit.Knockback);NonNegative(hit.InterruptSeconds);
                 Require((!hit.CollisionEmitted||hit.Collided)&&(!hit.Collided||!hit.Projectile),"Invalid primary hit flags.");
             }
-            foreach(var wave in Items(attack.Waves,"Areas")) Area(wave,graph);
+            foreach(var wave in Items(attack.Waves,"Areas")){Require(wave.EnemyField==null,"A primary wave cannot impersonate an enemy field.");Area(wave,graph);}
         }
 
         private static void ValidateActors(SessionActor[] actors,Graph graph)
@@ -172,6 +180,8 @@ namespace QuackQuack.Core.Run
             { Id(modifier.SourceId); Defined(modifier.Attribute); Defined(modifier.Mode); NonNegative(modifier.SourceLevel); Finite(modifier.Value); }
             foreach(var effect in Items(body.Effects))
             { Id(effect.ContentId); graph.Reference(effect.SourceEntityId); graph.AttackOrdinal(effect.AttackOrdinal); graph.Event(effect.EventOrdinal); NonNegative(effect.RemainingTime); NonNegative(effect.NextTickTime); Finite(effect.Magnitude); NonNegative(effect.StackCount); }
+            if(body is SessionActor actor&&actor.EnemyRuntime!=null)
+            {var enemy=actor.EnemyRuntime;Finite(enemy.StateX,enemy.StateY);NonNegative(enemy.DirectorSlot);NonNegative(enemy.Experience);NonNegative(enemy.Coins);NonNegative(enemy.DamageOrdinal);Positive(enemy.DamageMultiplier);NonNegative(enemy.InterruptionRemaining);}
         }
 
         private static void Attributes(SessionAttributes attributes)
@@ -183,12 +193,15 @@ namespace QuackQuack.Core.Run
 
         private static void Attack(SessionAttack attack,Graph graph)
         {
-            graph.Live(attack.EntityId); Id(attack.ContentId); graph.Reference(attack.OwnerEntityId,true); graph.AttackOrdinal(attack.AttackOrdinal,true); graph.Event(attack.EventOrdinal);
+            graph.Live(attack.EntityId); Id(attack.ContentId); graph.Reference(attack.OwnerEntityId,true); graph.AttackOrdinal(attack.AttackOrdinal,attack.EnemyField==null); graph.Event(attack.EventOrdinal);
             graph.Owner(attack.EntityId,attack.OwnerEntityId);
             Require((attack.Traits & ~(SessionAttackTraits.Reflected|SessionAttackTraits.Light|SessionAttackTraits.Reflectable|SessionAttackTraits.Interruptible))==0,"Unknown attack flags.");
             NonNegative(attack.InterruptedRemaining);
             graph.Region(attack.RegionX,attack.RegionY); Finite(attack.X,attack.Y,attack.DirectionX,attack.DirectionY);
             NonNegative(attack.Radius); NonNegative(attack.ArcDegrees); Require(attack.ArcDegrees<=360,"Invalid attack sector."); Attributes(attack.EffectiveAttributes);
+            if(attack.EnemyField!=null)
+            {Require(attack is SessionArea||attack is SessionWeb,"Invalid enemy field carrier.");var field=attack.EnemyField;NonNegative(field.AudioSample);NonNegative(field.Index);NonNegative(field.Age);Positive(field.Duration);Require(field.Age<=field.Duration,"Invalid enemy field lifetime.");
+                Finite(field.LaunchX,field.LaunchY);Positive(field.SlowMultiplier);Require(field.SlowMultiplier<=1,"Invalid enemy slow.");}
         }
         private static void Area(SessionArea area,Graph graph)
         {

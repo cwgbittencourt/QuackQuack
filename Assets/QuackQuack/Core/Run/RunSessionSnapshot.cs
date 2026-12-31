@@ -29,6 +29,7 @@ namespace QuackQuack.Core.Run
         public SessionProgression Progression = new SessionProgression();
         public SessionWorld World = new SessionWorld();
         public SessionActor[] Actors = Array.Empty<SessionActor>();
+        public SessionEnemyScheduler EnemyScheduler;
         public SessionWeb[] SpiderWebs = Array.Empty<SessionWeb>();
         public SessionProjectile[] Projectiles = Array.Empty<SessionProjectile>();
         public SessionArea[] Areas = Array.Empty<SessionArea>();
@@ -100,6 +101,7 @@ namespace QuackQuack.Core.Run
 
     [Serializable] public sealed class SessionActor : SessionBody
     {
+        public SessionEnemyRuntime EnemyRuntime;
         public SessionActorRole Role;
         public long OwnerEntityId, TargetEntityId, EventOrdinal, AttackOrdinal;
         public SessionActionPhase Phase;
@@ -204,6 +206,7 @@ namespace QuackQuack.Core.Run
 
     [Serializable] public abstract class SessionAttack
     {
+        public SessionEnemyField EnemyField;
         public long EntityId, OwnerEntityId, AttackOrdinal, EventOrdinal;
         public string ContentId = "";
         public int RegionX, RegionY;
@@ -232,6 +235,40 @@ namespace QuackQuack.Core.Run
         public SessionActionPhase Phase;
         public double RemainingTime, ElapsedTime;
         public bool OwnerDead, CleanupPending;
+    }
+
+    [Serializable] public sealed class SessionEnemyScheduler
+    {
+        public bool Enabled = true;
+        public double Clock;
+        public long Tick, Correlation;
+        public int Cursor, Capacity;
+        public SessionEnemySlot[] Slots = Array.Empty<SessionEnemySlot>();
+    }
+    [Serializable] public sealed class SessionEnemySlot
+    {
+        public int Index;
+        public long EntityId, WarningEntityId;
+        public double HeadingX, HeadingY, LockedX, LockedY;
+        public double NextAttack, NextContact, WarningUntil, ChargeFrom, ChargeUntil;
+    }
+    [Serializable] public sealed class SessionEnemyRuntime
+    {
+        public int DirectorSlot, Experience, Coins;
+        public long DamageOrdinal;
+        public int BodyType, Constraints, Layer;
+        public bool Simulated = true, Awake = true;
+        public bool EncounterScaled, ContactsSuppressed, Enabled = true;
+        public double DamageMultiplier = 1, InterruptionRemaining;
+        public double StateX, StateY;
+    }
+    [Serializable] public sealed class SessionEnemyField
+    {
+        public int Index;
+        public int AudioSample;
+        public bool AudioPlaying;
+        public bool Warning, OwnerCurrent;
+        public double Age, Duration, SlowMultiplier, LaunchX, LaunchY;
     }
 
     [Serializable] public sealed class SessionRewards

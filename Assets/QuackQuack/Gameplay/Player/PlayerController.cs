@@ -113,6 +113,7 @@ namespace QuackQuack.Gameplay.Player
         public PrimaryAttackState PrimaryAttack { get; private set; }
         public float PrimaryAttackCost => definition?.PrimaryAttackPolicy?.Cost??definition?.Quack?.Cost??0;
         public SimulationCaptureCoordinator CaptureCoordinator { get; private set; }
+        internal bool UsesRun(RunState candidate)=>ReferenceEquals(run,candidate);
         public SessionClock ExportSimulationClock() => new SessionClock { ProducerId="player-fixed",Tick=tick,Accumulator=simulationSeconds,NextEventTime=nextQuack };
         internal void BindCaptureCoordinator(SimulationCaptureCoordinator coordinator)
         {

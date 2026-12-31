@@ -110,6 +110,18 @@ Revisão T029: preservar também origem de voo (LaunchPosition), destino fixo,
 Age/Duration e política por revisão de conteúdo; raio efetivo e pose de
 voo/expansão derivam desses dados. Não recapturar o alvo após restaurar.
 
+Concretização T030: EnemyScheduler preserva habilitação/clock/tick/correlação/cursor e slots
+com índice, EntityId, heading, ponto travado, deadlines de ataque/contato,
+aviso/investida e WarningEntityId. SessionActor.EnemyRuntime contém o slot do
+diretor, estado de encontro/recompensa/ordinal local de dano, posição lógica,
+interrupção e flags do corpo/habilitação; a pose/velocidade física permanecem
+em SessionBody. SessionAttack.EnemyField contém índice de campo, fase, idade,
+duração, slow, origem do voo, validade da autora e áudio/amostra. Os registros
+WebCaster usam SpiderWebs; outros avisos/áreas do scheduler usam Areas. A
+composição fornece IDs duráveis por ciclo, inclusive descritores históricos.
+Leases novas e grafo privado são apenas R, não parte serializada. O ordinal
+local de dano é próprio de cada entidade, sem restaurar contador global do processo.
+
 ContactState registra próximo instante elegível; contato continuado usa AttackInterval
 autorado e regra vigente de invulnerabilidade. Não resetar timer em cada frame,
 ao sair da câmera ou reconstruir GameObject.

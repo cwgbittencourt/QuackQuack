@@ -160,7 +160,7 @@ esta inspeção não inventa uma ordem determinística que Unity não configurou
 | UpgradeSystem | uint `random`, xorshift32; sequence/offerId, filtros e candidatos | Exportar estado atual + oferta já aberta; carregar não pode sortear cartas novas |
 | RunDirector → RewardLedger | System.Random(seed XOR 0x52dce729), delegate NextDouble | Estado fica encapsulado no delegate; semente isolada não restaura a sequência; substituir por adapter exportável em T007, sem reflexão de System.Random |
 | Pools/atores/efeitos | Static nextLease de PooledEnemy, EnemyAreaEffect e FrogKingController; sequência local de WeaponProjectile e pickups | Lease protege reutilização no processo; não é EntityId durável |
-| Dano/eventos | PooledEnemy.nextCombatCorrelation, boss.correlations, Player.wave/tick, runner.tick/correlation, scheduler.tick/correlation | Hoje domínios separados; capturar ordinal lógico e religações, não copiar contador estático global sem protocolo |
+| Dano/eventos | PooledEnemy.combatCorrelation local à entidade/ciclo desde T030; boss.correlations, Player.wave/tick, runner.tick/correlation, scheduler.tick/correlation | Domínios separados; T030 captura/restaura ordinal local de dano do inimigo sem copiar contador estático global; composição durável completa continua nos adapters/registry |
 | Recompensas | nextRewardRun estático + RewardId(RunId,SourceId,LeaseId,Kind,Ordinal); tabela rewardSources da composição | Preservar dedup/obrigações por identidade lógica após novas leases; não reemitir derrota |
 | Resultado/I/O | RunDirector.RunId=Guid.NewGuid; JsonSaveService GUID no arquivo temporário; AppliedRunIds na progressão | Transação de resultado é distinta de nome temporário; retomada não cria nova identidade da sessão |
 | Alvos/ordenação | InstanceID em QuackSystem, QuackTarget.registry, projéteis/AreaHit; empate Nearest por InstanceID | Mapeamento por EntityId futuro; instâncias/ordem de aquisição podem mudar e alterar próximo alvo após load |
@@ -205,10 +205,10 @@ novos DTOs e formatos pertencem às tasks seguintes.
 | Dono/fonte | Campos/conjuntos e relações | Clock e tratamento |
 |---|---|---|
 | SpawnDirector | pending(Request,Remaining), pendingCount; active(Enemy,Id) por slot; activeLimit, lastRequest/lastTick, random; SpawnedCount/ExpiredCount/ReducedCount; budget/attempts/exclusionPadding, spawnRadii | S fila/ordem, limites atuais, RNG/ordinais; R atores por ID e definições; manter contadores se usados na comparação/telemetria; N processing deve estar falso na fronteira |
-| EnemyState / PooledEnemy | DefinitionId, Health/MaxHealth, Position, Knockback, InterruptionRemaining, TargetId, IsActive/RewardClaimed, encounterScaled/lastLease/lease; DamageMultiplier; Body/Shape, Target; contactFilterOverridden/originalExcludedLayers | S combate/encounter e corpo, dono/alvo lógico; R novas leases/filtros da física; N nextLease global/owner/delegates; não reaplicar ConfigureEncounter multiplicando HP outra vez |
+| EnemyState / PooledEnemy | DefinitionId, Health/MaxHealth, Position, Knockback, InterruptionRemaining, TargetId, IsActive/RewardClaimed, encounterScaled/lastLease/lease; DamageMultiplier/combatCorrelation; Body/Shape, Target; contactFilterOverridden/originalExcludedLayers | T030: S combate/encounter/recompensa/ordinal local e corpo, alvo lógico; R novas leases/filtros e movimento pendente até ativação; N nextLease global/owner/delegates; não reaplicar ConfigureEncounter multiplicando HP outra vez; só ator vivo é capturado, portanto RewardClaimed=false |
 | CombatTargetBinding | enemy/boss, Scheduler, configuredLease, delegates de Health/Damage/Control | R pelo ator lógico e nova lease; não publicar dano em Awake/Start de reidratação |
 | EnemyUpdateScheduler | clock/tick/correlation/cursor; por Slot Enemy/Lease/Heading/LockedPoint, NextAttack/NextContact/WarningUntil/ChargeFrom/ChargeUntil, Warning/WarningLease; effects; settings | S deadlines/cursor/direção/execução e avisos; R atores/avisos por IDs; N advancing deve estar falso; métricas AdvanceCount/TotalAdvanceMilliseconds/SuppressedAttacks são diagnóstico, não tempo da simulação |
-| EnemyAreaEffect | Warning, Age/Duration/Radius/SlowMultiplier, Owner/OwnerLease, posição de destino e LaunchPosition (T029); política SpiderWebVisualDefinition; line/audio/webMesh; LeaseId | S fase/idade/área/lentidão/dono/origem de voo; R visual/áudio e novas leases, política pela revisão de conteúdo; ActiveRadius/pose são derivados de Age e política; duração não reinicia após load; aviso cancelado se dono/lease invalidar; adapter continua T030 |
+| EnemyAreaEffect | Warning, Age/Duration/Radius/SlowMultiplier, Owner/OwnerLease, posição de destino e LaunchPosition (T029); SourceDefinition/RestoredAuthorId; política SpiderWebVisualDefinition; line/audio/webMesh; LeaseId | T030: S fase/idade/área/lentidão/dono/origem de voo e posição/estado do áudio; R visual/novas leases e autoria histórica quando não há corpo vivo, política pela revisão de conteúdo; ActiveRadius/pose derivados de Age e política; duração não reinicia após load; aviso cancelado se dono/lease invalidar |
 | WeaponRunner | slots(Definition,Level,Next), clock/tick/correlation, Facing, active; catalog/build/owner/terrain, historyVersion, areaHitCount/areaHits/contactLeases e buffers overlaps/contacts | S cooldown/ordem/Facing, projéteis e clock; R definições/alvos/donos; N buffers temporários, capturar só fora de AreaHit/Step/callback; preservar conjunto de atingidos durável no projétil |
 | WeaponProjectile | Definition/Stats/Motion, Direction/Age/HitRadius, Position/rotation/scale, Target; Passage, hitIds/hitLeases/hitCount, emissionSequence/LeaseId | S trajetória/passage/stats autorados na emissão/atingidos por trecho; R target/dono por EntityId e visual; leases novas não limpam conjunto lógico; não refazer stats de um projétil já emitido sem regra explícita |
 | FrogKingController | Phase, Health/MaxHealth, damageMultiplier, pending ataque, lockedTarget, lead/remaining/recovery, correlation/tick/pattern, pendingArea, safeAreas/hazards; configured; pools/settings/player; ActiveHazards/SuppressedHazards | S fase, próximo padrão, ataque/aviso/tempos/alvo, área e hazards vivos; R referências; N static correlations/nextLease não são identidade de snapshot |
@@ -673,3 +673,33 @@ fontes de atributos, modificadores/efeitos, knockback e ordinal de dano. Continu
 dependendo dos adapters próprios. Não há descodificação/arquivo, migração,
 composição de mundo/UI ou promessa de save completo nesta entrega. Detalhes,
 reproduções e evidências em [T021](test-report-t021.md).
+
+## Capturador concreto da US2 — T030
+
+[EnemyEffectsSnapshotAdapter](../../Assets/QuackQuack/Systems/Save/EnemyEffectsSnapshotAdapter.cs)
+é participante EffectsAndRewards do registry. Usa SessionActor.EnemyRuntime,
+RunSessionSnapshot.EnemyScheduler/Slots e SessionAttack.EnemyField. Teias ficam
+em SpiderWebs, outros campos em Areas; nenhuma lease é gravada no DTO.
+Resolvedor de captura recebe instância **e lease**, inclusive para autora morta
+ou reciclada. Descritores/EntityIds são fornecidos pelo compositor, sem alocar
+IDs ou reemitir spawn/derrota durante captura/carga.
+
+O slot do SpawnDirector e o índice de cada campo são preservados, assim como a
+habilitação do scheduler, cursor do steering e deadlines no clock próprio. O diretor/fila
+de spawn completo permanece da composição de mundo/agenda. A fábrica só pode
+devolver um diretor novo do mesmo RunState/PoolService/jogador; objetos de outra
+sessão são rejeitados antes de serem adotados ou descartados. Jogador também
+deve pertencer ao contexto de restore e já estar vinculado à identidade salva.
+
+Estado nativo é guardado durante o staging inativo e aplicado na ativação:
+posição/heading canônico, velocidade/angular, tipo/constraints/layer, simulação
+e sono. O adaptador não avança relógio para fazer o corpo assumir a pose.
+O som de aviso não é disparado na carga; retoma da amostra salva na ativação.
+Morte/reuso após restaurar continuam sujeitos às verificações de lease atuais,
+sem conceder bônus da teia de uma entidade anterior.
+
+Religações do histórico de acertos do principal usam o QuackTarget restaurado,
+não a instância antiga nem outro componente do mesmo GameObject. Rollback
+descarta pools/raízes privados, sem dano ou recompensa. Persistência em arquivo,
+novo processo, composição da cena completa e estados dos demais produtores
+continuam nas tasks próprias. Evidências e limites em [T030](test-report-t030.md).

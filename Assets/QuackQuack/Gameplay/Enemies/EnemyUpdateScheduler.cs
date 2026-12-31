@@ -12,7 +12,7 @@ using Unity.Profiling;
 
 namespace QuackQuack.Gameplay.Enemies
 {
-    public sealed class EnemyUpdateScheduler:MonoBehaviour
+    public sealed partial class EnemyUpdateScheduler:MonoBehaviour
     {
         public const string ProfilerMarkerName = "QuackQuack.EnemyScheduler.Advance";
         private static readonly ProfilerMarker AdvanceMarker = new ProfilerMarker(ProfilerMarkerName);
@@ -39,7 +39,7 @@ namespace QuackQuack.Gameplay.Enemies
         public int ActiveEffectCount{get{int count=0;if(effects!=null)foreach(var e in effects)if(e!=null&&e.LeaseId>0)count++;return count;}}
 
         public void Initialize(RunState run,SpawnDirector director,PoolService pools,GameplayEventBus events,
-            PlayerController player,EnemyBehaviorSettings settings,IEnumerable<EnemyDefinition> definitions)
+            PlayerController player,EnemyBehaviorSettings settings,IEnumerable<EnemyDefinition> definitions,Transform effectParent=null)
         {
             if(ready)throw new InvalidOperationException("Scheduler already initialized.");
             if(run==null||director==null||pools==null||events==null||player==null||player.State==null||settings==null||!settings.IsValid||definitions==null)
@@ -53,7 +53,7 @@ namespace QuackQuack.Gameplay.Enemies
                 string key="enemy-field/"+GetInstanceID()+"/"+d.Id;var prefab=d.TelegraphVisual;
                 pools.Register(key,PoolFamily.Vfx,()=>
                 {
-                    var root=Instantiate(prefab);root.SetActive(false);
+                    var root=Instantiate(prefab,effectParent);root.SetActive(false);
                     var effect=root.GetComponent<EnemyAreaEffect>();if(effect==null)effect=root.AddComponent<EnemyAreaEffect>();return effect;
                 },settings.EffectCapacityPerType);
                 effectKeys.Add(d.Id,key);types++;

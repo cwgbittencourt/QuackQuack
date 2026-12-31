@@ -13,7 +13,10 @@ namespace QuackQuack.Gameplay.Enemies
     public sealed class PooledEnemy : MonoBehaviour, IPoolLifecycle
     {
         private static long nextLease;
-        private static long nextCombatCorrelation;
+        private long combatCorrelation;
+        private bool restoringNative,restoredAwake;
+        private Vector2 restoredPosition,restoredVelocity;
+        private float restoredHeading,restoredAngular;
         private long lease;
         private bool acquired;
         private PoolService owner;
@@ -40,6 +43,44 @@ namespace QuackQuack.Gameplay.Enemies
         public Transform Target { get; private set; }
         public long LeaseId => lease;
         public float DamageMultiplier { get; private set; } = 1;
+        internal bool ContactsSuppressed => contactFilterOverridden;
+        internal long DamageOrdinal=>combatCorrelation;
+        internal bool SnapshotAwake=>restoringNative?restoredAwake:body.IsAwake();
+        internal Vector2 SnapshotPosition=>restoringNative?restoredPosition:body.position;
+        internal Vector2 SnapshotVelocity=>restoringNative?restoredVelocity:body.linearVelocity;
+        internal float SnapshotHeading=>restoringNative?restoredHeading:body.rotation;
+        internal float SnapshotAngular=>restoringNative?restoredAngular:body.angularVelocity;
+        internal void CompleteRestoreMotion(SessionActor saved)
+        {
+            restoringNative=false;var native=saved.EnemyRuntime;
+            body.bodyType=(RigidbodyType2D)native.BodyType;body.constraints=(RigidbodyConstraints2D)native.Constraints;
+            body.simulated=native.Simulated;
+            body.linearVelocity=new Vector2(SnapshotValue.Single(saved.VelocityX),SnapshotValue.Single(saved.VelocityY));
+            body.angularVelocity=SnapshotValue.Single(saved.AngularVelocity);if(!native.Awake)body.Sleep();
+        }
+        internal void RestoreActive(PoolService pools, EnemyDefinition definition, RunState restoredRun, GameplayEventBus bus,
+            Transform target, SessionActor data, Action<EnemyReward> reward)
+        {
+            if(!acquired||State.IsActive||!restoredRun.IsRestorePreparing||!pools.IsActive(this,PoolFamily.Enemy))
+                throw new InvalidOperationException("Restore needs a fresh acquired enemy and staged run.");
+            if(shape==null)Awake();
+            owner=pools;run=restoredRun;events=bus;rewardSink=reward;Definition=definition;Target=target;
+            State.RestoreActive(lease,data,target==null?0:target.GetInstanceID());
+            DamageMultiplier=SnapshotValue.Single(data.EnemyRuntime.DamageMultiplier);
+            combatCorrelation=data.EnemyRuntime.DamageOrdinal;gameObject.layer=data.EnemyRuntime.Layer;
+            restoringNative=true;restoredAwake=data.EnemyRuntime.Awake;
+            body.bodyType=(RigidbodyType2D)data.EnemyRuntime.BodyType;body.constraints=(RigidbodyConstraints2D)data.EnemyRuntime.Constraints;
+            body.simulated=data.EnemyRuntime.Simulated;
+            transform.localScale=new Vector3(SnapshotValue.Single(data.ScaleX),SnapshotValue.Single(data.ScaleY),1);
+            var position=new Vector2(SnapshotValue.Single(data.X),SnapshotValue.Single(data.Y));var rotation=SnapshotValue.Single(data.Heading);
+            restoredPosition=position;restoredHeading=rotation;
+            restoredVelocity=new Vector2(SnapshotValue.Single(data.VelocityX),SnapshotValue.Single(data.VelocityY));restoredAngular=SnapshotValue.Single(data.AngularVelocity);
+            transform.SetPositionAndRotation(position,Quaternion.Euler(0,0,rotation));
+            body.position=position;body.rotation=rotation;
+            body.linearVelocity=new Vector2(SnapshotValue.Single(data.VelocityX),SnapshotValue.Single(data.VelocityY));
+            body.angularVelocity=SnapshotValue.Single(data.AngularVelocity);
+            enabled=data.EnemyRuntime.Enabled;if(data.EnemyRuntime.ContactsSuppressed)SuppressUnneededContacts();
+        }
         public bool ConfigureEncounter(float healthMultiplier, float damageMultiplier)
         {
             if (!IsReady || float.IsNaN(damageMultiplier) || float.IsInfinity(damageMultiplier) || damageMultiplier <= 0
@@ -113,7 +154,7 @@ namespace QuackQuack.Gameplay.Enemies
             State.TrySetPosition(lease, body.position);
             if (!State.TryDamage(expectedLease, damage, out float applied, out EnemyReward? reward)) return false;
             var bus = events; var sink = rewardSink; var position = State.Position;
-            int targetId = GetInstanceID(); long correlation = Interlocked.Increment(ref nextCombatCorrelation);
+            int targetId = GetInstanceID(); long correlation = Interlocked.Increment(ref combatCorrelation);
             if (reward.HasValue) owner.Release(this); // Cleanup before notifications/reentrant callbacks.
             try
             {
@@ -133,6 +174,9 @@ namespace QuackQuack.Gameplay.Enemies
             contactFilterOverridden = false;
             if (State.IsActive) State.Reset(State.LeaseId);
             acquired = false; lease = 0; owner = null; run = null; events = null; rewardSink = null; DamageMultiplier = 1;
+            combatCorrelation=0;
+            restoringNative=restoredAwake=false;
+            restoredPosition=restoredVelocity=Vector2.zero;restoredHeading=restoredAngular=0;
             Definition = null; Target = null;
             if (body == null) body = GetComponent<Rigidbody2D>();
             body.linearVelocity = Vector2.zero; body.angularVelocity = 0;
