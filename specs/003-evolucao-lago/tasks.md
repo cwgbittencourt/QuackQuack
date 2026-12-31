@@ -1,7 +1,7 @@
 # Tasks: Evolução do Lago
 
 **Input**: [spec](spec.md), [plan](plan.md), [decisões](decisions.md), [pesquisa](research.md), [modelo](data-model.md), [contratos C1–C9](contracts/gameplay-contracts.md), [quickstart](quickstart.md).
-**Status**: T001–T023 concluídas no escopo de cada task. T023 acrescenta 162 contratos de legibilidade: 70 aprovados e 92 falhas previstas para T026; regressões relacionadas 73/73, sem falha inesperada. Evidências em [T023](test-report-t023.md). T022 validada no Windows/Xbox Series; teclado, outros controles e Android permanecem pendentes, sem aceite inferido. Reteste do ajuste exclusivo do laboratório dispensado pelo usuário; evidências em [validação US1](validation-us1.md). T021 fornece snapshot/restauração do principal/build, oferta/RNG, deduplicação por ID durável e agenda de armas, com preparação privada e rollback. Verificações finais: 1.237/1.237 EditMode, 799/799 PlayMode e build Windows IL2CPP; sem alegar save completo ou aceite físico/Android. D1, composição e arcos/orientador T020 preservados. T024–T107 pendentes. Evidências e limites em [T021](test-report-t021.md), [T020](test-report-t020.md) e [decisões](decisions.md).
+**Status**: T001–T024 concluídas no escopo de cada task. T024 reproduz contato real da Formiga em 23/23 testes verdes, sem reproduzir dano único ou alterar combate; evidências em [T024](test-report-t024.md). T023 acrescenta 162 contratos de legibilidade: 70 aprovados e 92 falhas previstas para T026; regressões relacionadas 73/73, sem falha inesperada. Evidências em [T023](test-report-t023.md). T022 validada no Windows/Xbox Series; teclado, outros controles e Android permanecem pendentes, sem aceite inferido. Reteste do ajuste exclusivo do laboratório dispensado pelo usuário; evidências em [validação US1](validation-us1.md). T021 fornece snapshot/restauração do principal/build, oferta/RNG, deduplicação por ID durável e agenda de armas, com preparação privada e rollback. Verificações finais: 1.237/1.237 EditMode, 799/799 PlayMode e build Windows IL2CPP; sem alegar save completo ou aceite físico/Android. D1, composição e arcos/orientador T020 preservados. T025–T107 pendentes. Evidências e limites em [T021](test-report-t021.md), [T020](test-report-t020.md) e [decisões](decisions.md).
 **Base**: `42117fb`; IDs locais da feature **003**. Não substituir tasks da 001/002.
 **Tests**: obrigatórios pela spec/constituição; regras, integração, player, save em novo processo, entrada física, gameplay e desempenho são evidências distintas.
 **Execution**: uma task por solicitação ou intervalo explícito; validar, registrar limitações, atualizar somente checkbox executado e fazer commit lógico. Não executar esta lista inteira automaticamente.
@@ -63,7 +63,7 @@
 **Independent test:** oito direções, muitas recompensas físicas/em lote, contato sustentado e duas aranhas com teias.
 
 - [x] T023 [P] [US2] Criar `Assets/QuackQuack/Tests/PlayMode/ActorReadabilityTests.cs`: orientação em oito direções sem alterar collider/heading, sorting de atores versus pickups físicos/batched e remoção apenas de indicadores das três espécies solicitadas.
-- [ ] T024 [P] [US2] Criar reprodução executável em `Assets/QuackQuack/Tests/PlayMode/AntSustainedContactTests.cs`, usando T002 e composição real, múltiplos AttackIntervals, invulnerabilidade, afastar/retornar e pooled reuse; distinguir falha de fixture de dano realmente perdido.
+- [x] T024 [P] [US2] Criar reprodução executável em `Assets/QuackQuack/Tests/PlayMode/AntSustainedContactTests.cs`, usando T002 e composição real, múltiplos AttackIntervals, invulnerabilidade, afastar/retornar e pooled reuse; distinguir falha de fixture de dano realmente perdido.
 - [ ] T025 [P] [US2] Criar `Assets/QuackQuack/Tests/PlayMode/SpiderWebOwnershipTests.cs` para autoria, entrada/saída/borda, múltiplas teias, morte/expiração/reuso/pausa e fator2 sem multiplicação4×.
 - [ ] T026 [US2] Corrigir visual/sorting em `Assets/QuackQuack/Gameplay/Player/CartoonActorVisual.cs`, apresentação de pickups e `Assets/QuackQuack/Editor/PolishArtSetup.cs`: desacoplar sprite da rotação física, cobrir batching e manter indicador do Besouro/avisos de perigo; comprovar T023 com geometria preservada.
 - [ ] T027 [US2] Corrigir somente a causa reproduzida de contato em `Assets/QuackQuack/Gameplay/Enemies/EnemyUpdateScheduler.cs`, respeitando NextContact/AttackInterval e invulnerabilidade; se relato não reproduzir, registrar condições e não inventar alteração de dano; comprovar T024.
@@ -361,7 +361,7 @@ da T018 resolvidas; 1.229/1.229 EditMode, 766/766 PlayMode e 104/104 no reteste 
 integração após ajuste de schema. Build normal Windows IL2CPP e roteiro físico
 aprovados pelo usuário; nenhum aceite Android/desempenho inferido. T020/T021/T022
 preservadas para visual restante, adapters concretos e aceite transversal.
-Próximo incremento sugerido: `/speckit-implement 003 T024`. Pendências de hardware/participantes/retorno Android
+Próximo incremento sugerido: `/speckit-implement 003 T025`. Pendências de hardware/participantes/retorno Android
 das features anteriores permanecem em suas próprias tasks.
 
 T020 concluída em 30/12/2026: [arcos, orientação e evidências](test-report-t020.md).
