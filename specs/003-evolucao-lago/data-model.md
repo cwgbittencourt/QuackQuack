@@ -75,6 +75,9 @@ WorldDefinition: GeneratorVersion, seed de mundo, dimensão de região, resoluç
 de geometria, regras de conectividade/água/rochas, raio ativo/prefetch, máximo de
 regiões com apresentação/física e budgets de geração por frame. Valores concretos
 são autorados e perfilados; nenhum crescimento irrestrito é fallback permitido.
+Parâmetros técnicos e contratos de autoria consolidados na T032:
+[world-budget.md](world-budget.md). São limites de ensaio com gates de
+admissibilidade, não valores já integrados ou desempenho aprovado.
 
 RegionKey inteira (x,y), parâmetros determinísticos de terreno e RegionDelta
 (obstáculos/refúgios danificados, entidades/recompensas persistentes, flags de

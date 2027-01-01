@@ -22,6 +22,12 @@ save ou memória da feature aprovados: esses sistemas ainda não existem. Nenhum
 valor de custo/regen/dano/cura, padrão de miniboss ou arte/áudio é autorizado aqui.
 O checklist de requisitos permanece 16/16, sem alteração de seus marcadores.
 
+Detalhamento documental T032: [parâmetros do mundo](world-budget.md), com
+partição 29/16 de regiões, streaming incremental, pins e simulação lógica fora
+da view. Preserva os tetos abaixo; explicita que conteúdo ainda não autorado e
+histórico pós-900 exigem prova de admissibilidade antes da integração. T032 não
+mede streaming nem aprova o envelope de memória/arquivo para duração arbitrária.
+
 ### Base empírica que limita as inferências
 
 | Dado M | Windows | S23 | Consequência |
