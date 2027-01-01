@@ -41,8 +41,9 @@ namespace QuackQuack.Editor
                 var prefab=BuildEnemyPrefab(ids[i],names[i],i,colors[i],material);
                 var d=Load<EnemyDefinition>(EnemyRoot+"/"+ids[i]+".asset");Identity(d,ids[i],names[i]);
                 Set(d,"role",p=>p.intValue=(int)roles[i]);Set(d,"health",p=>p.floatValue=health[i]);Set(d,"moveSpeed",p=>p.floatValue=speed[i]);
-                Set(d,"contactDamage",p=>p.floatValue=i<5?4:10);Set(d,"attackDamage",p=>p.floatValue=i<5?6:14);
-                Set(d,"attackInterval",p=>p.floatValue=i==5?2.4f:i==6?3.5f:3);Set(d,"attackRange",p=>p.floatValue=i<5?4:6);
+                Set(d,"contactDamage",p=>p.floatValue=i==1?8:i<5?4:10);Set(d,"attackDamage",p=>p.floatValue=i==1?0:i<5?6:14);
+                Set(d,"pursueAfterCast",p=>p.boolValue=i==1);Set(d,"receivesSpiderWebHaste",p=>p.boolValue=i==1);
+                Set(d,"attackInterval",p=>p.floatValue=i==0?1.5f:i==5?2.4f:i==6?3.5f:3);Set(d,"attackRange",p=>p.floatValue=i<5?4:6);
                 Set(d,"telegraphSeconds",p=>p.floatValue=i<5?0.7f:1);Set(d,"effectDuration",p=>p.floatValue=i<5?2.5f:4);
                 Set(d,"slowMultiplier",p=>p.floatValue=0.65f);Set(d,"chargeSpeed",p=>p.floatValue=i==5?8:6);Set(d,"chargeDuration",p=>p.floatValue=i==5?0.8f:0.65f);
                 Set(d,"frontalDamageMultiplier",p=>p.floatValue=0.25f);Set(d,"frontalArcDegrees",p=>p.floatValue=120);

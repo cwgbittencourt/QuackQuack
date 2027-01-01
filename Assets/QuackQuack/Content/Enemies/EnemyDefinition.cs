@@ -14,6 +14,9 @@ namespace QuackQuack.Content.Enemies
         [SerializeField] private SpiderWebVisualDefinition spiderWebVisual;
         public SpiderWebVisualDefinition SpiderWebVisual => spiderWebVisual;
         [SerializeField] private EnemyRole role;
+        [SerializeField] private bool pursueAfterCast, receivesSpiderWebHaste;
+        public bool PursuesContactAfterCast => pursueAfterCast;
+        public bool ReceivesSpiderWebHaste => receivesSpiderWebHaste;
         [SerializeField] private float health = 10, moveSpeed = 2, contactDamage = 1;
         [SerializeField] private float attackInterval = 2, attackRange = 3, attackDamage = 1;
         [SerializeField] private float effectDuration = 2, slowMultiplier = 0.5f;
@@ -60,6 +63,8 @@ namespace QuackQuack.Content.Enemies
             if (!base.IsValid(out reason)) return false;
             if (string.IsNullOrWhiteSpace(DisplayName)) reason = "Enemy display name is required.";
             else if (!Enum.IsDefined(typeof(EnemyRole), role)) reason = "Enemy tactical role is invalid.";
+            else if ((pursueAfterCast||receivesSpiderWebHaste)&&role!=EnemyRole.WebCaster)
+                reason = "Web pursuit/haste policies require a WebCaster.";
             else if (spiderWebVisual!=null && (role!=EnemyRole.WebCaster || !spiderWebVisual.IsValid || spiderWebVisual.ExpansionSeconds>effectDuration))
                 reason = "Spider web presentation requires a WebCaster and a valid expansion within the field lifetime.";
             else if (!Positive(health) || !Positive(moveSpeed) || !Nonnegative(contactDamage) || !Positive(attackInterval))

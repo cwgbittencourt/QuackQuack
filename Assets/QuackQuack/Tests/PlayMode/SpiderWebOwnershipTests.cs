@@ -33,7 +33,7 @@ namespace QuackQuack.Tests.PlayMode
         private GameplayEventBus events;
         private SpawnDirector director;
         private EnemyUpdateScheduler scheduler;
-        private EnemyDefinition spider, ant;
+        private EnemyDefinition spider, ant, cururu;
         private EnemyBehaviorSettings settings;
         private long request;
         private readonly List<PooledEnemy> actors = new List<PooledEnemy>();
@@ -48,19 +48,19 @@ namespace QuackQuack.Tests.PlayMode
             player = duck.GetComponent<PlayerController>();
             player.Initialize(Load<CharacterDefinition>("Assets/QuackQuack/Content/Characters/Pato.asset"), new NoInput(), run, events);
             player.GetComponent<Rigidbody2D>().bodyType = RigidbodyType2D.Kinematic;
-            spider = Definition("aranha"); ant = Definition("formiga");
+            spider = Definition("aranha"); ant = Definition("formiga"); cururu=Definition("sapo-cururu");
             settings = Load<EnemyBehaviorSettings>("Assets/QuackQuack/Content/Enemies/Prototype/LakeBehaviorSettings.asset");
-            foreach (var definition in new[] { spider, ant }) PooledEnemy.RegisterPool(pools, definition, root.transform);
-            director = new SpawnDirector(run, pools, events, player.transform, new[] { spider, ant }, 6, 6, 6, 8, 0, 25, _ => { });
+            foreach (var definition in new[] { spider, ant, cururu }) PooledEnemy.RegisterPool(pools, definition, root.transform);
+            director = new SpawnDirector(run, pools, events, player.transform, new[] { spider, ant, cururu }, 6, 6, 6, 8, 0, 25, _ => { });
             scheduler = root.AddComponent<EnemyUpdateScheduler>(); scheduler.AutomaticTick = false;
-            scheduler.Initialize(run, director, pools, events, player, settings, new[] { spider, ant });
+            scheduler.Initialize(run, director, pools, events, player, settings, new[] { spider, ant, cururu });
         }
         [TearDown]
         public void TearDown()
         {
             if (scheduler != null) scheduler.enabled = false;
             director?.Dispose(); pools?.Dispose(); events?.Clear();
-            Object.DestroyImmediate(root); Object.DestroyImmediate(spider); Object.DestroyImmediate(ant);
+            Object.DestroyImmediate(root); Object.DestroyImmediate(spider); Object.DestroyImmediate(ant);Object.DestroyImmediate(cururu);
         }
         private static T Load<T>(string path) where T : Object
         {
@@ -175,7 +175,7 @@ namespace QuackQuack.Tests.PlayMode
         {
             var owner = Spawn(); var web = Cast(owner); float active = SpeedFactor(owner);
             owner.enabled = false;
-            Assert.That(web.WebState.IsActive, Is.False);
+            Assert.That(web.WebState.IsActive, Is.True);
             float disabled = SpeedFactor(owner); owner.enabled = true;
             float resumed = SpeedFactor(owner);
             Factors(new[] { active, disabled, resumed }, new[] { 2f, 1f, 2f }, "current owner liveness, no stored multiplier");
@@ -214,11 +214,11 @@ namespace QuackQuack.Tests.PlayMode
             { PlacePlayer(center + Vector2.up * (inside ? 0 : web.Radius + .01f)); observed.Add(SpeedFactor(owner)); }
             Factors(observed.ToArray(), new[] { 1f, 2f, 1f, 2f }, "entry/exit/reentry");
         }
-        [Test] public void OnlyTheSpiderOwningTheContainingWebReceivesTheBonus()
+        [Test] public void EverySpiderReceivesTheContainingWebBonusRegardlessOfAuthorship()
         {
             var owner = Spawn(); var other = Spawn(); Cast(owner);
             float ownerFactor = SpeedFactor(owner), otherFactor = SpeedFactor(other);
-            Factors(new[] { ownerFactor, otherFactor }, new[] { 2f, 1f }, "owner only, not another spider");
+            Factors(new[] { ownerFactor, otherFactor }, new[] { 2f, 2f }, "T031: species-wide spider bonus");
         }
         [Test] public void NonSpiderEnemyDoesNotReceiveASpiderWebBonus()
         {
@@ -233,19 +233,19 @@ namespace QuackQuack.Tests.PlayMode
             Assert.That(Webs(owner).Length, Is.EqualTo(count), "T025_FIXTURE: independently owned active effects must really overlap");
             Factor(SpeedFactor(owner), 2, "any positive own-web count grants exactly 2x");
         }
-        [Test] public void TwoOwnersInOverlappingWebsEachReceiveOnlyTheirOwnTwoTimesBonus()
+        [Test] public void TwoSpidersInOverlappingWebsBothReceiveTwoTimesWithoutStacking()
         {
             var first = Spawn(); var second = Spawn(); Cast(first); Cast(second);
             Assert.That(Webs(first).Length, Is.EqualTo(1)); Assert.That(Webs(second).Length, Is.EqualTo(1));
             float a = SpeedFactor(first), b = SpeedFactor(second);
             Factors(new[] { a, b }, new[] { 2f, 2f }, "two distinct authors, neither 4x");
         }
-        [Test] public void BeingOnlyInAnotherSpidersWebDoesNotActivateTheOwnersDistantWeb()
+        [Test] public void BeingInAnySpiderWebSpeedsUpAllSpidersIncludingDistantAuthors()
         {
             LongLivedWebs(); var first = Spawn(); var second = Spawn(); Cast(first);
             PlacePlayer(Vector2.up * (settings.FieldRadius * 3)); Cast(second);
             float a = SpeedFactor(first), b = SpeedFactor(second);
-            Factors(new[] { a, b }, new[] { 1f, 2f }, "only the author of the containing web");
+            Factors(new[] { a, b }, new[] { 2f, 2f }, "any active spider web grants the species-wide bonus");
         }
         [Test] public void ExpirationOfOneOverlappingWebKeepsTwoTimesUntilTheLastExpires()
         {
@@ -276,10 +276,10 @@ namespace QuackQuack.Tests.PlayMode
             Assert.That(newWeb.LeaseId, Is.Not.EqualTo(oldLease)); Assert.That(newWeb.Owner, Is.SameAs(second));
             Assert.That(newWeb.OwnerLease, Is.EqualTo(second.LeaseId)); Assert.That(newWeb.Age, Is.LessThan(.03f));
             float a = SpeedFactor(first), b = SpeedFactor(second);
-            Factors(new[] { a, b }, new[] { 1f, 2f }, "former and current effect owner");
+            Factors(new[] { a, b }, new[] { 2f, 2f }, "new effect author is distinct from species-wide eligibility");
         }
         [TestCase(false)][TestCase(true)]
-        public void OwnerDeathOrDespawnDoesNotGiveItsWebToTheSameReusedEnemy(bool defeat)
+        public void OwnerDeathOrDespawnKeepsTheWebActiveAndTheReusedSpiderCanBenefit(bool defeat)
         {
             var owner = Spawn(); var web = Cast(owner); long oldLease = owner.LeaseId;
             if (defeat) Assert.That(owner.TakeDamage(oldLease, owner.State.Health, 25, 1), Is.True);
@@ -288,9 +288,9 @@ namespace QuackQuack.Tests.PlayMode
             Assert.That(reused, Is.SameAs(owner), "T025_FIXTURE: same pooled spider, different logical lifetime");
             Assert.That(reused.LeaseId, Is.Not.EqualTo(oldLease));
             Assert.That(web.OwnerLease, Is.Not.EqualTo(reused.LeaseId));
-            Factor(SpeedFactor(reused), 1, "an old owner's web cannot belong to the new spider lease");
+            Factor(SpeedFactor(reused), 2, "T031: surviving web grants haste to any current spider, without changing author lease");
         }
-        [Test] public void NewLeaseNeedsItsNewWebInsteadOfItsPreviousWebAtAnotherPosition()
+        [Test] public void NewSpiderLeaseCanBenefitFromBothSurvivingOldAndNewWebs()
         {
             LongLivedWebs(); var owner = Spawn(); var oldWeb = Cast(owner); Vector2 oldCenter = oldWeb.transform.position;
             long oldLease = owner.LeaseId; Assert.That(owner.Despawn(oldLease), Is.True);
@@ -298,7 +298,8 @@ namespace QuackQuack.Tests.PlayMode
             PlacePlayer(Vector2.up * settings.FieldRadius * 3); var newWeb = Cast(reused); Vector2 newCenter = newWeb.transform.position;
             PlacePlayer(oldCenter); float old = SpeedFactor(reused);
             PlacePlayer(newCenter); float current = SpeedFactor(reused);
-            Factors(new[] { old, current }, new[] { 1f, 2f }, "previous and current enemy lifetime");
+            Assert.That(oldWeb.OwnerLease,Is.Not.EqualTo(reused.LeaseId));
+            Factors(new[] { old, current }, new[] { 2f, 2f }, "authorship stays historical while eligibility is species-wide");
         }
         [Test] public void DeathOfOneAuthorDoesNotCancelAnotherAuthorsBonus()
         {
@@ -349,9 +350,29 @@ namespace QuackQuack.Tests.PlayMode
             return Effects().Single(e => e.Warning && e.Owner == owner);
         }
         private static Transform Silk(EnemyAreaEffect effect) => effect.transform.Find("Spider web");
+        [Test] public void NonSpiderWebCasterNeverReceivesTheSpiderWebHaste()
+        {
+            var owner=Spawn(cururu);var web=Cast(owner);
+            Assert.That(web.WebState.GrantsSpeedTo(owner,player.transform.position),Is.False,"T031: a shared tactical role must not grant the spider-only bonus.");
+            Factor(SpeedFactor(owner),1,"Cururu has no spider haste, even in its own area");
+        }
+
+        [Test] public void SpiderWebOnlySlowsAndNeverDealsImpactDamage()
+        {
+            var owner=Spawn();float health=player.State.Health;Cast(owner);ParkActors();Tick(.1f);
+            Assert.That(player.State.Health,Is.EqualTo(health),"T031 revision: web impact must not deal damage.");
+            Assert.That(player.EnemySlowMultiplier,Is.EqualTo(spider.SlowMultiplier));
+        }
+        [Test] public void SpiderContinuesFromCastingRangeIntoContactAndDealsEightDamage()
+        {
+            var owner=Spawn();Cast(owner);float health=player.State.Health;
+            for(int i=0;i<300&&player.State.Health==health;i++)Tick();
+            Assert.That(player.State.Health,Is.EqualTo(health-8),"T031 revision: spider pursues and deals twice the ant's contact damage.");
+            Assert.That(Vector2.Distance(owner.Body.position,player.transform.position),Is.LessThanOrEqualTo(settings.ContactRadius+owner.Shape.radius*owner.transform.lossyScale.x+.03f));
+        }
 
         private EnemySnapshotRoundTrip RoundTrip(Action<SaveEnvelope> alter=null,bool failure=false)=>
-            new EnemySnapshotRoundTrip(player,run,director,scheduler,new[]{spider,ant},settings,alter,failure);
+            new EnemySnapshotRoundTrip(player,run,director,scheduler,new[]{spider,ant,cururu},settings,alter,failure);
 
         [TestCase(0)][TestCase(1)][TestCase(2)]
         public void SnapshotRoundTripRetainsFlightExpansionAndActiveWebExactly(int phase)
@@ -376,7 +397,7 @@ namespace QuackQuack.Tests.PlayMode
             }
         }
         [TestCase(false)][TestCase(true)]
-        public void SnapshotDoesNotGiveADeadAuthorsWebToItsReusedEnemy(bool reuse)
+        public void SnapshotKeepsTheDeadAuthorsWebActiveForOtherSpiders(bool reuse)
         {
             var owner=Spawn();var effect=Cast(owner);ParkActors();
             Assert.That(owner.Despawn(owner.LeaseId),Is.True);if(reuse)Spawn();
@@ -387,7 +408,8 @@ namespace QuackQuack.Tests.PlayMode
                 Assert.That(restored.Player.EnemySlowMultiplier,Is.EqualTo(spider.SlowMultiplier));
                 var runtimeId=restored.Context.ResolveRuntimeEntity(restored.Envelope.Payload.SpiderWebs.Single().EntityId);
                 var copy=Object.FindObjectsByType<EnemyAreaEffect>(FindObjectsSortMode.None).Single(e=>e.GetInstanceID()==runtimeId);
-                Assert.That(copy.WebState.IsActive,Is.False);Assert.That(copy.Owner,Is.Null);
+                Assert.That(copy.WebState.IsActive,Is.True);Assert.That(copy.Owner,Is.Null);
+                if(reuse)Assert.That(copy.WebState.GrantsSpeedTo(restored.Adapter.RestoredActors.Values.Single(),restored.Player.transform.position),Is.True);
                 Assert.That(restored.Rewards,Is.Zero);
             }
         }
@@ -459,7 +481,7 @@ namespace QuackQuack.Tests.PlayMode
                 restored.EqualToCaptured();
             }
         }
-        [Test] public void SnapshotRestoredLeaseReuseDoesNotInheritWebBuffOrDuplicateReward()
+        [Test] public void SnapshotReusedSpiderUsesSharedWebUntilExpiryAndRewardsOnlyOnce()
         {
             var actor=Spawn();actor.TakeDamage(actor.LeaseId,1,1,1);Cast(actor);ParkActors();
             using(var restored=RoundTrip())
@@ -473,7 +495,10 @@ namespace QuackQuack.Tests.PlayMode
                 Assert.That(reused,Is.SameAs(old));Assert.That(reused.LeaseId,Is.Not.EqualTo(lease));
                 Assert.That(reused.State.Health,Is.EqualTo(spider.Health));Assert.That(reused.DamageMultiplier,Is.EqualTo(1));
                 var start=reused.Body.position;restored.Tick(.02f);
-                Assert.That(Vector2.Distance(start,reused.Body.position),Is.EqualTo(spider.MoveSpeed*.02f).Within(.002f),"retired author's web cannot grant 2x to a new lease");
+                Assert.That(Vector2.Distance(start,reused.Body.position),Is.EqualTo(spider.MoveSpeed*.02f*2).Within(.002f),"a surviving web grants 2x to the new spider too");
+                Place(reused,Vector2.right*40);restored.Tick(spider.EffectDuration+.1f);
+                Place(reused,Vector2.right*6);start=reused.Body.position;restored.Tick(.02f);
+                Assert.That(Vector2.Distance(start,reused.Body.position),Is.EqualTo(spider.MoveSpeed*.02f).Within(.002f),"haste is recomputed and disappears after expiry");
                 Assert.That(reused.TakeDamage(reused.LeaseId,reused.State.Health,1,1),Is.True);
                 Assert.That(reused.TakeDamage(reused.LeaseId,100,1,1),Is.False);Assert.That(restored.Rewards,Is.EqualTo(1));
             }
@@ -495,7 +520,7 @@ namespace QuackQuack.Tests.PlayMode
         {
             var actor=Spawn();Assert.That(actor.Despawn(actor.LeaseId),Is.True);
             Assert.Throws<ArgumentException>(()=>
-            {using var restored=new EnemySnapshotRoundTrip(player,run,director,scheduler,new[]{spider,ant},settings,foreignDirector:true);});
+            {using var restored=new EnemySnapshotRoundTrip(player,run,director,scheduler,new[]{spider,ant,cururu},settings,foreignDirector:true);});
             Assert.That(director.TryEnqueue(new SpawnRequest(++request,"T030",ant.Id,1,new Rect(10,0,.01f,.01f),0,EventPriority.Danger,long.MaxValue)),Is.True);
         }
         [Test] public void SnapshotKeepsADisabledEnemyProducerDisabledAfterResume()

@@ -47,7 +47,7 @@ namespace QuackQuack.Gameplay.Enemies
             CacheRenderers();
             Owner=owner;OwnerLease=owner.LeaseId;Warning=warning;Radius=radius;Duration=duration;SlowMultiplier=slow;Age=0;
             SourceDefinition=owner.Definition;RestoredAuthorId=0;
-            spiderWeb=owner.Definition.Role==EnemyRole.WebCaster;
+            spiderWeb=owner.Definition.ReceivesSpiderWebHaste;
             webVisual=spiderWeb?owner.Definition.SpiderWebVisual:null;LaunchPosition=owner.Body.position;
             transform.position=position;line.enabled=true;line.useWorldSpace=false;line.loop=true;line.positionCount=32;
             line.startWidth=line.endWidth=0.06f;line.startColor=line.endColor=color;line.sortingOrder=15;
@@ -75,7 +75,7 @@ namespace QuackQuack.Gameplay.Enemies
             Age=SnapshotValue.Single(field.Age);SlowMultiplier=SnapshotValue.Single(field.SlowMultiplier);
             LaunchPosition=new Vector2(SnapshotValue.Single(field.LaunchX),SnapshotValue.Single(field.LaunchY));
             transform.position=new Vector2(SnapshotValue.Single(saved.X),SnapshotValue.Single(saved.Y));
-            spiderWeb=definition.Role==EnemyRole.WebCaster;webVisual=spiderWeb?definition.SpiderWebVisual:null;
+            spiderWeb=definition.ReceivesSpiderWebHaste;webVisual=spiderWeb?definition.SpiderWebVisual:null;
             line.enabled=webMesh==null||webVisual==null;line.useWorldSpace=false;line.loop=true;line.positionCount=32;
             line.startWidth=line.endWidth=.06f;line.startColor=line.endColor=color;line.sortingOrder=15;
             for(int i=0;i<32;i++){float angle=i*Mathf.PI*2/32;line.SetPosition(i,new Vector3(Mathf.Cos(angle)*Radius,Mathf.Sin(angle)*Radius));}

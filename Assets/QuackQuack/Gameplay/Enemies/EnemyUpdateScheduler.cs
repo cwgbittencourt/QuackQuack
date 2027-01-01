@@ -130,7 +130,7 @@ namespace QuackQuack.Gameplay.Enemies
                     else
                     {
                         var field=SpawnField(enemy,false,slot.LockedPoint,d.EffectDuration,d.SlowMultiplier);
-                        if(d.Role==EnemyRole.WebCaster&&field!=null&&Vector2.Distance(slot.LockedPoint,player.transform.position)<=field.ActiveRadius)DamagePlayer(enemy,d.AttackDamage);
+                        if(d.Role==EnemyRole.WebCaster&&d.AttackDamage>0&&field!=null&&Vector2.Distance(slot.LockedPoint,player.transform.position)<=field.ActiveRadius)DamagePlayer(enemy,d.AttackDamage);
                     }
                 }
             }
@@ -152,7 +152,7 @@ namespace QuackQuack.Gameplay.Enemies
                 else SuppressedAttacks++;
             }
             if(!run.IsSimulating||!enemy.IsReady||enemy.LeaseId!=slot.Lease)return;
-            bool holding=slot.WarningUntil>0 || (d.Role==EnemyRole.WebCaster&&distance<=d.AttackRange*settings.PreferredRangeFraction&&
+            bool holding=slot.WarningUntil>0 || (d.Role==EnemyRole.WebCaster&&!d.PursuesContactAfterCast&&distance<=d.AttackRange*settings.PreferredRangeFraction&&
                 Physics2D.Linecast(enemy.Body.position,player.transform.position,1<<8).collider==null);
             if(slot.Heading.sqrMagnitude>0)enemy.Body.rotation=Mathf.Atan2(slot.Heading.y,slot.Heading.x)*Mathf.Rad2Deg;
             Vector2 previous=enemy.Body.position;
@@ -166,7 +166,7 @@ namespace QuackQuack.Gameplay.Enemies
         {var delta=end-start;float along=delta.sqrMagnitude>0?Mathf.Clamp01(Vector2.Dot(point-start,delta)/delta.sqrMagnitude):0;return Vector2.Distance(start+delta*along,point);}
         private float WebSpeedMultiplier(PooledEnemy enemy)
         {
-            if(enemy.Definition.Role!=EnemyRole.WebCaster)return 1;
+            if(!enemy.Definition.ReceivesSpiderWebHaste)return 1;
             Vector2 position=player.transform.position;
             for(int i=0;i<effects.Length;i++)
             {

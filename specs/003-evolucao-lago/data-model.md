@@ -103,9 +103,11 @@ lastFacing, build/relicLoadout e PrimaryAttackState. Recomputar atributos de for
 idempotente; não aplicar bônus duas vezes sobre valor efetivo salvo.
 
 SpiderWebState: EntityId, OwnerEntityId, posição/raio, aviso/ativa/restante,
-identidades de origem e flags necessárias à limpeza. Aranha recebe speedFactor=2
-se dona válida e há ao menos uma teia própria ativa contendo o jogador; caso
-contrário=1, sem empilhamento. Sinais de preparação e slow existente são distintos.
+identidades de origem e flags necessárias à limpeza. Revisão T031: toda Aranha
+elegível recebe speedFactor=2 se qualquer teia ativa contém o jogador; demais
+espécies ficam em 1. Sem empilhamento; a morte da autora não cancela antes de
+expirar. Autoria histórica permanece para captura/religações, sem definir a
+elegibilidade. Sinais de preparação e slow existente são distintos.
 Revisão T029: preservar também origem de voo (LaunchPosition), destino fixo,
 Age/Duration e política por revisão de conteúdo; raio efetivo e pose de
 voo/expansão derivam desses dados. Não recapturar o alvo após restaurar.

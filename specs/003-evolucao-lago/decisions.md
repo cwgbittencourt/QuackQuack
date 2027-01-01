@@ -37,7 +37,7 @@ spec/contratos antes da task afetada.
 | ID | Decisão e motivação |
 |---|---|
 | D4 | Quatro slots de arma (principal reservado + três), seis de passiva preservados; evoluções substituem origem. Não reduzir passivas pela constante compartilhada atual |
-| D5 | Só dona viva/habilitada da teia recebe 2× velocidade efetiva; combinação de teias usa condição booleana, não multiplica bônus. Debuff existente do Pato preservado |
+| D5 | Revisada explicitamente na T031: todas as Aranhas recebem 2× enquanto Pato está em qualquer teia ativa, inclusive após a morte da autora até expirar; nenhuma outra espécie recebe e sobreposição não multiplica. Teia aplica só lentidão, Aranha persegue e causa dano por contato |
 | D6 | Uma arena especial ativa por vez; pedidos 300/600/900 são registrados uma vez e aguardam fila ordenada limitada se há duelo. Relógio não reinicia/para por duelo; atraso efetivo registrado, sem fingir spawn pontual quando ocupado |
 | D7 | Comuns já dentro do duelo são deslocados a pontos externos válidos ou ficam suspensos com identidade intacta até vaga; nunca contam como mortos. Horda externa respeita limite global, não acumula pedidos ilimitados |
 | D8 | Automático desligado por padrão; escolhe entre ofertas válidas com fluxo RNG dedicado persistido e ordem estável, sem consumir rerrolagem/banimento. Mantém seis passivas e evolução elegível. Se nenhuma melhoria existe, usa PULAR válido sem recompensa inventada |
@@ -126,3 +126,20 @@ inicial 0,18 e abertura 0,15 s são escolhas técnicas editáveis, não aprovaç
 balanceamento. Área efetiva acompanha o desenho durante abertura; dano de
 chegada não usa antecipadamente o raio final. Fonte/direitos e limites de aceite
 estão em [manifesto](art-audio-manifest.md) e [relatório T029](test-report-t029.md).
+
+## Revisões explícitas de combate na T031
+
+Após aprovar o contato da Formiga no laboratório (4 a cada 3 s), o usuário pediu
+metade do intervalo para elevar a dificuldade: **4 a cada 1,5 s**. Depois informou
+que a Aranha não alcançava o Pato e esclareceu o comportamento desejado: teia
+**sem dano**, apenas lentidão; Aranha deve perseguir e causar dano por contato.
+Pediu contato da Aranha em dobro do da Formiga: **8**, mantendo seu intervalo
+autorado de 3 s. A pausa de lançamento preserva o voo de 0,7 s, seguindo-se perseguição.
+
+O usuário esclareceu que **outras Aranhas também recebem o bônus**, sem beneficiar
+outras espécies, e escolheu **continuar até a teia expirar após a morte da autora**.
+Assim, a autoria continua preservada para identidade/restore, mas não restringe
+elegibilidade. Essa decisão substitui a condição de dona viva/exclusiva da T028;
+não é uma alteração silenciosa dos testes anteriores. Várias teias continuam
+dando somente 2×. Políticas de perseguição/recepção de haste são dados da espécie,
+evitando herdar esse comportamento em Cururu apenas por compartilhar WebCaster.

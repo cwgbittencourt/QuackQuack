@@ -61,13 +61,17 @@ vigente. Permanecer não exige novo OnCollisionEnter; sair suspende aplicação,
 sem empilhar múltiplos colliders como dano novo. Reproduzir relato na cena real
 e versão normal antes de considerar código NextContact existente como suficiente.
 
-Dentro de teia própria ativa, dona válida recebe fator 2; fora=1. Interseção de
-teias não acumula fator. Expiração/morte/reuso/carga removem referências antigas;
-slow do Pato permanece conforme dados atuais. Desenho representa raio real.
+Revisão T031: Pato em qualquer teia ativa dá fator 2 a todas as Aranhas elegíveis;
+outras espécies ficam em 1. Interseção não acumula. Morte da autora não cancela
+a teia nem o bônus antes da expiração; autoria/leases continuam distintas e não
+são transferidas no reuso/carga. Fora de todas as teias ou após expirar, fator=1.
+Slow do Pato permanece conforme dados atuais. Desenho representa raio real.
 Revisão do usuário na T029: pequena teia parte da Aranha e viaja ao último local
 do Pato no lançamento, sem perseguir ou prever área no chão. Ao chegar, expande
-até 1,5; voo não aplica slow/bônus. Impacto e pertencimento usam o raio visível
-da fase, sem antecipar a área final nem repetir dano durante a expansão.
+até 1,5; voo não aplica slow/bônus. Pertencimento usa o raio visível da fase.
+Na revisão T031 a teia não causa dano, inclusive no impacto; a Aranha continua
+perseguindo após lançar e usa apenas dano de contato base 8. Formiga usa dano
+base 4 em intervalos de 1,5 s. A invulnerabilidade compartilhada continua vigente.
 
 ## C4 — Mundo procedural e limites (FR-007/008)
 

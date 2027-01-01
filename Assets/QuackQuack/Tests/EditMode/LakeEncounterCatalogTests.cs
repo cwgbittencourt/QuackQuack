@@ -34,6 +34,23 @@ namespace QuackQuack.Tests.EditMode
             foreach(var mini in catalog.MiniBosses)foreach(var common in catalog.CommonEnemies)Assert.That(mini.Health,Is.GreaterThan(common.Health));
         }
         [Test]
+        public void AuthoredAntContactUsesTheApprovedOneAndAHalfSecondCadence()
+        {
+            var ant=AssetDatabase.LoadAssetAtPath<EnemyDefinition>("Assets/QuackQuack/Content/Enemies/Prototype/formiga.asset");
+            Assert.That(ant.Role,Is.EqualTo(EnemyRole.Swarm));
+            Assert.That(ant.AttackInterval,Is.EqualTo(1.5f),"T031 approved revision: halve the former 3-second contact interval.");
+            Assert.That(ant.ContactDamage,Is.EqualTo(4));
+        }
+        [Test] public void AuthoredSpiderUsesSlowOnlyWebAndDoubleAntContactDamage()
+        {
+            var ant=AssetDatabase.LoadAssetAtPath<EnemyDefinition>("Assets/QuackQuack/Content/Enemies/Prototype/formiga.asset");
+            var spider=AssetDatabase.LoadAssetAtPath<EnemyDefinition>("Assets/QuackQuack/Content/Enemies/Prototype/aranha.asset");
+            Assert.That(spider.AttackDamage,Is.Zero,"T031 revision: the web only slows.");
+            Assert.That(spider.ContactDamage,Is.EqualTo(ant.ContactDamage*2));
+            Assert.That(spider.PursuesContactAfterCast,Is.True);
+            foreach(var enemy in catalog.GetAllEnemies())Assert.That(enemy.ReceivesSpiderWebHaste,Is.EqualTo(enemy.Id=="aranha"));
+        }
+        [Test]
         public void ClosedTimelineRequestsBothMinibossesBeforeExternalFinalBossExactlyOnce()
         {
             var run=new RunState(56);var schedule=catalog.CreateSchedule(run);run.TryTransition(RunPhase.Playing);run.Advance(900);

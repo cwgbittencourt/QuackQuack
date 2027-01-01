@@ -16,12 +16,14 @@ MonoBehaviour:
   displayName: Aranha
   spiderWebVisual: {fileID: 11400000, guid: a09fb95b52b1d3746b0c255055c9f104, type: 2}
   role: 1
+  pursueAfterCast: 1
+  receivesSpiderWebHaste: 1
   health: 14
   moveSpeed: 1.2
-  contactDamage: 4
+  contactDamage: 8
   attackInterval: 3
   attackRange: 4
-  attackDamage: 6
+  attackDamage: 0
   effectDuration: 2.5
   slowMultiplier: 0.65
   chargeSpeed: 6

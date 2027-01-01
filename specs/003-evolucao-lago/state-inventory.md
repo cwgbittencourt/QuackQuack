@@ -695,8 +695,12 @@ Estado nativo é guardado durante o staging inativo e aplicado na ativação:
 posição/heading canônico, velocidade/angular, tipo/constraints/layer, simulação
 e sono. O adaptador não avança relógio para fazer o corpo assumir a pose.
 O som de aviso não é disparado na carga; retoma da amostra salva na ativação.
-Morte/reuso após restaurar continuam sujeitos às verificações de lease atuais,
-sem conceder bônus da teia de uma entidade anterior.
+Morte/reuso após restaurar preservam a procedência da teia por identidade/lease.
+Na revisão explícita da T031, a zona continua ativa até expirar mesmo após morte
+da autora: qualquer Aranha válida recebe 2× quando o Pato estiver nela, sem
+acúmulo e sem beneficiar outras espécies. Isso não transfere a autoria ao ator
+reciclado. As políticas imutáveis de conteúdo distinguem perseguição após lançar
+e elegibilidade ao bônus; Cururu mantém seu comportamento anterior.
 
 Religações do histórico de acertos do principal usam o QuackTarget restaurado,
 não a instância antiga nem outro componente do mesmo GameObject. Rollback

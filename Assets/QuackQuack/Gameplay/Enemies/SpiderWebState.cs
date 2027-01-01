@@ -16,8 +16,7 @@ namespace QuackQuack.Gameplay.Enemies
         public float Duration { get; }
         public float Remaining => Mathf.Max(0, Duration - Age);
         public bool Warning { get; }
-        public bool IsActive => LeaseId > 0 && !Warning && Age < Duration &&
-            Owner != null && Owner.isActiveAndEnabled && Owner.IsReady && Owner.LeaseId == OwnerLease;
+        public bool IsActive => LeaseId > 0 && !Warning && Age < Duration;
 
         internal SpiderWebState(long leaseId, PooledEnemy owner, long ownerLease, Vector2 position,
             float radius, float age, float duration, bool warning)
@@ -28,6 +27,7 @@ namespace QuackQuack.Gameplay.Enemies
 
         public bool Contains(Vector2 point) => LeaseId > 0 && (point - Position).sqrMagnitude <= Radius * Radius;
         public bool GrantsSpeedTo(PooledEnemy candidate, Vector2 playerPosition) =>
-            IsActive && candidate == Owner && Contains(playerPosition);
+            IsActive && candidate != null && candidate.isActiveAndEnabled && candidate.IsReady &&
+            candidate.Definition.ReceivesSpiderWebHaste && Contains(playerPosition);
     }
 }

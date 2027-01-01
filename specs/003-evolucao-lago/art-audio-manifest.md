@@ -24,17 +24,19 @@ vem de `LakeBehaviorSettings.FieldRadius`, sem duplicá-lo no controlador.
 Tamanho inicial **0,18** e abertura em **0,15 s** são escolhas técnicas autoradas
 na política, sujeitas à conferência jogável; não foram aprovados como valores de
 balanceamento pelo usuário. Voo usa os **0,7 s** de TelegraphSeconds já existentes.
-Permanência ativa continua **2,5 s**, lentidão **0,65**, dano de impacto **6** e
-intervalo de ataque **3 s**, sem alteração dos valores da Aranha.
+Permanência ativa continua **2,5 s**, lentidão **0,65** e intervalo de ataque
+**3 s**. Na revisão explícita da T031, o dano da teia passou de 6 para **0**;
+a Aranha persegue o Pato depois do lançamento e causa **8** por contato.
 
 O alvo é a posição do Pato registrada no lançamento. A pequena teia parte da
 posição da Aranha, percorre a trajetória fixa, chega e abre até 1,5. Não há
 homing, disco preenchido ou anel separado prevendo a área. O antigo aviso de
 área no chão foi removido somente para esse ataque. Durante o voo não há slow
 ou bônus de velocidade. Na abertura, malha, slow e teste de pertencimento da
-teia própria usam o mesmo raio efetivo. O dano único de chegada também usa o
-raio pequeno visível naquele instante, evitando dano invisível em toda a área
-final. A abertura posterior aplica slow, sem repetir esse dano de impacto.
+teia usam o mesmo raio efetivo. Não há dano na chegada ou na permanência.
+Enquanto o Pato estiver dentro de qualquer teia ativa, todas as Aranhas recebem
+2× de velocidade, sem acumular por sobreposição. Outras espécies não recebem
+o bônus. A zona continua válida após a morte da autora, até expirar.
 
 Sorting da teia: **3**, abaixo do Pato (**5**) e dos inimigos (**10**). O filho
 visual se desloca; a raiz preserva o destino fixo. Pausa congela idade, voo e

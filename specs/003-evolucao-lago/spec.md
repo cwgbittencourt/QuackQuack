@@ -50,9 +50,11 @@ atravessar pickups e entrar/sair de teias de duas aranhas.
    em pé e à frente de XP/cura, sem mudar sua geometria de ataque.
 2. **Given** Formiga em contato, **When** passam os intervalos de dano elegíveis,
    **Then** continua causando dano; afastar interrompe os pulsos.
-3. **Given** teia ativa, **When** o Pato entra, **Then** somente sua aranha dona
-   recebe 2× velocidade efetiva; sair, expirar ou perder a dona encerra o bônus,
-   sem multiplicação extra por sobreposição.
+3. **Given** teia ativa, **When** o Pato entra, **Then** todas as Aranhas recebem
+   2× velocidade efetiva, sem beneficiar outras espécies ou acumular por
+   sobreposição. O bônus continua após a morte da autora até a teia expirar;
+   sair de todas as teias encerra o bônus. A teia só causa lentidão; a Aranha
+   persegue até causar dano por contato.
 
 ### User Story 3 — Explorar um Lago contínuo (Priority: P1)
 
@@ -187,8 +189,8 @@ pausa/retomada e reinício, com volumes alterados e versão conhecida.
 | FR-002 | Custo fixo 40; somente esgotamento bloqueia até recuperação >=75% do máximo efetivo, preservando saldo negativo; terceiro/quarto com reserva positiva não bloqueiam; mesma regra em toda entrada |
 | FR-003 | Só principal inicial; Bumerangue por escolha; quatro slots de armas no total, seis de passivas; evolução substitui origem, ofertas respeitam capacidades separadas |
 | FR-004 | Usar arcos sem funil, inimigos visualmente em pé, atores acima de XP/cura física/em lote, sem indicadores direcionais de Formiga/Aranha/Vespa; Besouro preservado |
-| FR-005 | Reproduzir/corrigir contato periódico de Formiga e recalibrar cura comum com valores autorados, baseline e aprovação de gameplay |
-| FR-006 | Teia sai pequena da Aranha quando alcança distância de lançamento, viaja à posição do Pato capturada nesse instante (permite desvio, sem homing ou indicador prévio de área) e expande na chegada até raio 1,5; desenho/efeito compartilham raio real; somente dona viva recebe 2× velocidade efetiva enquanto Pato está em sua teia ativa; sem acúmulo e com reset de ciclo |
+| FR-005 | Contato periódico da Formiga em intervalos de 1,5 s, dano base 4 (revisão aprovada na T031); recalibrar cura comum nas tasks próprias com dados e aprovação de gameplay |
+| FR-006 | Teia sai pequena da Aranha ao alcançar distância de lançamento, viaja ao local registrado do Pato sem homing/indicador prévio e expande até raio 1,5; somente lentidão, sem dano da teia. Aranha persegue e causa dano base 8 por contato. Enquanto o Pato está em qualquer teia ativa, todas as Aranhas recebem 2×; outras espécies não recebem, sobreposição não acumula e morte da autora não encerra o efeito antes da expiração |
 | FR-007 | Gerar continuamente o mesmo bioma Lago, com água/rochas irregulares transitáveis, seed/estado de regiões e recursos limitados; remover premissa de confinamento global finito |
 | FR-008 | Manter pedidos únicos aos 5/10/15 min simulados e vitória após chefe; pausar suspende o relógio; duelos não o reiniciam nem autorizam modo infinito |
 | FR-009 | Cada miniboss tem ao menos três habilidades distinguíveis, dano/intervalos autorados e repulsão somente com principal N5/evolução; sem imunidade indevida a dano |
