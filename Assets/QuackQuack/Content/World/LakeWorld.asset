@@ -1,0 +1,60 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fa33304f7885a344981a38123adb9823, type: 3}
+  m_Name: LakeWorld
+  m_EditorClassIdentifier: QuackQuack.Runtime::QuackQuack.Content.World.WorldDefinition
+  id: lake-world
+  displayName: Lago procedural
+  seed: 42
+  generatorVersion: 1
+  cellsPerAxis: 32
+  regionSize: 32
+  collisionSkin: 0.02
+  activeRadius: 1
+  prefetchRadius: 2
+  maxResidentRegions: 29
+  maxPhysicsRegions: 16
+  maxRegions: 4096
+  maxDeltas: 32768
+  maxStreamingRequests: 64
+  maxExternalPins: 4
+  maxPinRelations: 4096
+  maxConcurrentBuilds: 1
+  maxCommitsPerFrame: 1
+  stagingPhysicsRegions: 3
+  cellsPerSlice: 64
+  maxHostiles: 400
+  maxMobileAttacks: 128
+  maxAreas: 128
+  maxHitIds: 512
+  maxQueryResults: 2048
+  maxSpawnRequests: 32
+  spawnBudget: 8
+  maxSpecialRequests: 3
+  maxActiveArenas: 1
+  maxDefeats: 32768
+  maxRewards: 65536
+  physicalXpViews: 256
+  physicalHealViews: 16
+  rewardBudget: 256
+  streamingBudgetMs: 0.5
+  generationBudgetMs: 0.25
+  commitBudgetMs: 0.15
+  retireBudgetMs: 0.1
+  regionReadyP95Ms: 250
+  regionReadyMaxMs: 1000
+  maxPlayerSpeedEnvelope: 16
+  maxAttackExtentEnvelope: 32
+  maxCameraHalfHeight: 9
+  streamingMemoryMiB: 8
+  logicalMemoryMiB: 16
+  ioMemoryMiB: 8

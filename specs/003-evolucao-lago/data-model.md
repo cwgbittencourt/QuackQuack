@@ -79,6 +79,13 @@ Parâmetros técnicos e contratos de autoria consolidados na T032:
 [world-budget.md](world-budget.md). São limites de ensaio com gates de
 admissibilidade, não valores já integrados ou desempenho aprovado.
 
+T034 implementa [WorldDefinition](../../Assets/QuackQuack/Content/World/WorldDefinition.cs)
+e [WorldState/WorldLimits/RegionKey](../../Assets/QuackQuack/Core/Run/WorldState.cs),
+com perfil LakeWorld autorado pelo Unity, índices de deltas, filas/pins limitados
+e round-trip lógico destacado por SessionWorld. O perfil ainda não está ligado à
+cena. Geração, geometria, simulação distante e adapter de sessão permanecem nas
+tasks seguintes; [contratos e evidências T034](test-report-t034.md).
+
 RegionKey inteira (x,y), parâmetros determinísticos de terreno e RegionDelta
 (obstáculos/refúgios danificados, entidades/recompensas persistentes, flags de
 encontro). WorldState: região do jogador, regiões visitadas, deltas, filas de

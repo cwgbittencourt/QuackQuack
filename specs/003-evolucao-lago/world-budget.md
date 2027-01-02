@@ -1,5 +1,10 @@
 # T032 — Parâmetros técnicos do mundo procedural
 
+Implementação parcial posterior: [T034](test-report-t034.md) cria definição/perfil
+autorável e armazenamento lógico com os tetos abaixo. Não é implementação de
+geração/streaming nem validação de custo; o restante deste documento preserva
+a classificação L/G e as pendências de admissibilidade da T032.
+
 Base: `f60d6ac` (T031), Unity **6000.4.3f1**. Entrega documental: parâmetros
 autoráveis e critérios de admissibilidade para T034–T043, sem alterar runtime,
 cenas, assets, cronograma, velocidade, alcance ou duração de ataques.
