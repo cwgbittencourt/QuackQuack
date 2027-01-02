@@ -58,3 +58,8 @@ MonoBehaviour:
   streamingMemoryMiB: 8
   logicalMemoryMiB: 16
   ioMemoryMiB: 8
+  waterThreshold: 35
+  rockCandidateChance: 12
+  featureStride: 4
+  spawnSafeRadius: 2
+  traversalRadius: 0.44

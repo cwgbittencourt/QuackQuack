@@ -20,6 +20,9 @@ namespace QuackQuack.Content.World
         [SerializeField] private float streamingBudgetMs=.5f,generationBudgetMs=.25f,commitBudgetMs=.15f,retireBudgetMs=.1f;
         [SerializeField] private float regionReadyP95Ms=250,regionReadyMaxMs=1000,maxPlayerSpeedEnvelope=16,maxAttackExtentEnvelope=32,maxCameraHalfHeight=9;
         [SerializeField] private int streamingMemoryMiB=8,logicalMemoryMiB=16,ioMemoryMiB=8;
+        [SerializeField] private int waterThreshold=RegionGenerationPolicy.V1WaterThreshold,rockCandidateChance=RegionGenerationPolicy.V1RockChance;
+        [SerializeField] private int featureStride=RegionGenerationPolicy.V1FeatureStride,spawnSafeRadius=RegionGenerationPolicy.V1SafeRadius;
+        [SerializeField] private double traversalRadius=RegionGenerationPolicy.V1BodyRadius;
         public int Seed=>seed;
         public int GeneratorVersion=>generatorVersion;
         public int CellsPerAxis=>cellsPerAxis;
@@ -57,6 +60,9 @@ namespace QuackQuack.Content.World
         public int StreamingMemoryMiB=>streamingMemoryMiB;
         public int LogicalMemoryMiB=>logicalMemoryMiB;
         public int IoMemoryMiB=>ioMemoryMiB;
+        private RegionGenerationPolicy BuildGenerationPolicy()=>new RegionGenerationPolicy(waterThreshold,rockCandidateChance,featureStride,spawnSafeRadius,traversalRadius);
+        public ProceduralRegionGenerator CreateGenerator()
+        {if(!IsValid(out var reason))throw new InvalidOperationException(reason);return new ProceduralRegionGenerator(seed,generatorVersion,cellsPerAxis,regionSize,BuildGenerationPolicy());}
         private WorldLimits BuildLimits()=>new WorldLimits(maxRegions,maxDeltas,maxResidentRegions,maxPhysicsRegions,
             maxStreamingRequests,maxExternalPins,maxPinRelations,activeRadius,regionSize);
         public WorldLimits CreateLimits()
@@ -87,7 +93,7 @@ namespace QuackQuack.Content.World
             else if(!Within(streamingMemoryMiB,8)||!Within(logicalMemoryMiB,16)||!Within(ioMemoryMiB,8))reason="Invalid memory partition.";
             else
             {
-                try{BuildLimits();}catch(ArgumentException error){reason=error.Message;}
+                try{BuildLimits();BuildGenerationPolicy();}catch(ArgumentException error){reason=error.Message;}
             }
             return reason==null;
         }

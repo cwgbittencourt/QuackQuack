@@ -5,6 +5,11 @@ autorável e armazenamento lógico com os tetos abaixo. Não é implementação 
 geração/streaming nem validação de custo; o restante deste documento preserva
 a classificação L/G e as pendências de admissibilidade da T032.
 
+[T035](test-report-t035.md) implementa geração síncrona em dados para o perfil
+inicial v1, sem integrá-la ao loop de gameplay. Parâmetros de terreno foram
+autorados em LakeWorld; custo de geração, geometria, streaming e simulação
+distante ainda exigem implementação/medições nos gates abaixo.
+
 Base: `f60d6ac` (T031), Unity **6000.4.3f1**. Entrega documental: parâmetros
 autoráveis e critérios de admissibilidade para T034–T043, sem alterar runtime,
 cenas, assets, cronograma, velocidade, alcance ou duração de ataques.

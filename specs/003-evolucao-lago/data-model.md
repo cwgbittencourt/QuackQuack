@@ -83,8 +83,11 @@ T034 implementa [WorldDefinition](../../Assets/QuackQuack/Content/World/WorldDef
 e [WorldState/WorldLimits/RegionKey](../../Assets/QuackQuack/Core/Run/WorldState.cs),
 com perfil LakeWorld autorado pelo Unity, índices de deltas, filas/pins limitados
 e round-trip lógico destacado por SessionWorld. O perfil ainda não está ligado à
-cena. Geração, geometria, simulação distante e adapter de sessão permanecem nas
-tasks seguintes; [contratos e evidências T034](test-report-t034.md).
+cena. [T035](test-report-t035.md) implementa o gerador puro versionado e dados
+imutáveis de região, com amostragem por coordenada, bordas compatíveis,
+validação corporal de caminho e aplicação de deltas. Geometria Unity,
+streaming/simulação distante e adapter de sessão permanecem nas tasks seguintes;
+[contratos e evidências T034](test-report-t034.md).
 
 RegionKey inteira (x,y), parâmetros determinísticos de terreno e RegionDelta
 (obstáculos/refúgios danificados, entidades/recompensas persistentes, flags de
