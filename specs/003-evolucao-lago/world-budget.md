@@ -10,6 +10,12 @@ inicial v1, sem integrá-la ao loop de gameplay. Parâmetros de terreno foram
 autorados em LakeWorld; custo de geração, geometria, streaming e simulação
 distante ainda exigem implementação/medições nos gates abaixo.
 
+[T036](test-report-t036.md) constrói a view geométrica v1 com uma Mesh, dois
+colliders e um corpo estático em quatro GameObjects. Reserva conservadora:
+4.412 vértices/6.618 índices/246 caixas de água/64 rochas; perfil admite até
+4.608/6.912/256/64. Buffers de staging são compartilhados sob preparação única.
+A dedução inclui destruição de rochas e não aprova tempo/RAM do conjunto residente.
+
 Base: `f60d6ac` (T031), Unity **6000.4.3f1**. Entrega documental: parâmetros
 autoráveis e critérios de admissibilidade para T034–T043, sem alterar runtime,
 cenas, assets, cronograma, velocidade, alcance ou duração de ataques.

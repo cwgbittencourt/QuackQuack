@@ -72,3 +72,33 @@ duráveis. A T029 não implementa nem declara concluído o salvamento desses efe
 Esse capturador de produtor foi implementado na [T030](test-report-t030.md),
 incluindo origem/destino, fase/clock e autoria histórica. Persistência de toda a
 sessão em arquivo/novo processo continua nos gates próprios; não é aceite da T029.
+
+## T036 — Base visual das regiões procedurais
+
+Fonte original: `Systems/World/RegionGeometryBuilder.cs` e
+`Editor/RegionGeometrySetup.cs`. Terra (.59/.69/.29), água (.15/.53/.56) e areia
+(.96/.78/.43) reaproveitam os valores de `Editor/PolishArtEnvironment.cs` da 002.
+Contornos/faces das rochas são geometria e cores originais, sem textura nova ou
+imagem externa. Shader existente `Resources/RewardBatch.shader`, material
+compartilhado com textura branca padrão. Nenhum áudio foi produzido/alterado.
+Não atribuir licença externa: trata-se de conteúdo original do projeto.
+
+| Artefato | Função |
+| --- | --- |
+| `Content/World/LakeRegionGeometry.asset` | Paleta opaca, medidas, sorting e limites de recursos |
+| `Art/LakeCartoon/Environment/ProceduralRegions/RegionSurface.mat` | Material compartilhado com cores por vértice |
+| `Art/LakeCartoon/Environment/ProceduralRegions/RegionGeometry.prefab` | Template inativo com corpo estático, MeshRenderer e dois colliders; sem malha temporária persistida |
+
+Base visual técnica em grade: água/areia seguem a fronteira das células; a base
+opaca de cada rocha coincide com seu footprint sólido, com face em gradiente.
+Não se presume aprovação de estética final nem substituição dos assets cartoon
+aprovados das cenas atuais. Não existe instância/GameObject por célula.
+Sorting -6 conserva superfície abaixo de recompensas/personagens. Água é trigger
+fora da layer 8; obstáculos sólidos usam layer 8. Medidas visuais/físicas derivam
+dos mesmos dados; nenhuma extração automática de collider de sprite divergente.
+
+Menu `QuackQuack/003/Capture T036 geometry samples` gera os renders locais
+`Logs/003/T036/geometry-overview.png` e `geometry-detail.png` e audita 100 regiões.
+Cena de preview é fechada em finally, mantendo a cena ativa do Editor. Capturas
+e logs regeneráveis ficam fora do Git. Recursos serializados e `.meta` foram
+gerados pelo Unity. [Resultados, limites e reprodução](test-report-t036.md).

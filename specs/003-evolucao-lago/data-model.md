@@ -85,8 +85,10 @@ com perfil LakeWorld autorado pelo Unity, índices de deltas, filas/pins limitad
 e round-trip lógico destacado por SessionWorld. O perfil ainda não está ligado à
 cena. [T035](test-report-t035.md) implementa o gerador puro versionado e dados
 imutáveis de região, com amostragem por coordenada, bordas compatíveis,
-validação corporal de caminho e aplicação de deltas. Geometria Unity,
-streaming/simulação distante e adapter de sessão permanecem nas tasks seguintes;
+validação corporal de caminho e aplicação de deltas. [T036](test-report-t036.md)
+adiciona RegionGeometryBuilder, perfil/material/prefab e gerador Editor, com
+footprints visuais/físicos comuns e recursos reutilizáveis. Streaming/simulação
+distante, integração nas cenas e adapter de sessão permanecem nas tasks seguintes;
 [contratos e evidências T034](test-report-t034.md).
 
 RegionKey inteira (x,y), parâmetros determinísticos de terreno e RegionDelta

@@ -1,7 +1,7 @@
 # Tasks: Evolução do Lago
 
 **Input**: [spec](spec.md), [plan](plan.md), [decisões](decisions.md), [pesquisa](research.md), [modelo](data-model.md), [contratos C1–C9](contracts/gameplay-contracts.md), [quickstart](quickstart.md).
-**Status**: T001–T035 concluídas no escopo de cada task. T035 implementa geração determinística v1, dados imutáveis, bordas/caminhos e deltas; 39/39 contratos T033 resolvidos e 30 testes novos verdes. Suítes completas: 1.371/1.371 EditMode e 1.058/1.058 PlayMode, zero falhas/ignorados. [Evidências T035](test-report-t035.md), [estado T034](test-report-t034.md), [limites T032](world-budget.md). Sem integração visual/streaming ou novo aceite de desempenho/save completo. T031 aprovada no Windows/Xbox disponível; Android, teclado e outros controles continuam pendentes. [Validação US2](validation-us2.md). T036–T107 pendentes; feature não concluída.
+**Status**: T001–T036 concluídas no escopo de cada task. T036 cria geometria visual/física v1 reutilizável e gerador Editor, com footprint comum, tetos deduzidos e buffers de staging compartilhados. Suítes completas: 1.385/1.385 EditMode e 1.072/1.072 PlayMode, zero falhas/ignorados. [Evidências T036](test-report-t036.md), [geração T035](test-report-t035.md), [limites T032](world-budget.md). Sem streaming/integração na partida ou novo aceite de desempenho/save completo. T031 aprovada no Windows/Xbox disponível; Android, teclado e outros controles continuam pendentes. [Validação US2](validation-us2.md). T037–T107 pendentes; feature não concluída.
 **Base**: `42117fb`; IDs locais da feature **003**. Não substituir tasks da 001/002.
 **Tests**: obrigatórios pela spec/constituição; regras, integração, player, save em novo processo, entrada física, gameplay e desempenho são evidências distintas.
 **Execution**: uma task por solicitação ou intervalo explícito; validar, registrar limitações, atualizar somente checkbox executado e fazer commit lógico. Não executar esta lista inteira automaticamente.
@@ -81,7 +81,7 @@
 - [x] T033 [P] [US3] Criar `Assets/QuackQuack/Tests/EditMode/ProceduralRegionTests.cs` para seed+GeneratorVersion+RegionKey inteira(x,y), bordas independentes da ordem de visita, conectividade inicial/água/rochas e deltas persistentes.
 - [x] T034 [US3] Criar definições e estado lógico em `Assets/QuackQuack/Content/World/WorldDefinition.cs` e `Assets/QuackQuack/Core/Run/WorldState.cs`, respeitando tetos T032 e contratos de RegionDelta/filas/pinning, sem GameObject por região histórica.
 - [x] T035 [US3] Implementar geração determinística de regiões em `Assets/QuackQuack/Core/Run/ProceduralRegionGenerator.cs` com geometria base/coordenadas e validação de caminho, sem consumir RNG de drops/ofertas; comprovar T033.
-- [ ] T036 [US3] Construir arte/física/regiões por `Assets/QuackQuack/Systems/World/RegionGeometryBuilder.cs` e gerador Editor correspondente, ajustando lagoas/rochas ao footprint real; sem collider automático divergente do visual nem criação recorrente irrestrita.
+- [x] T036 [US3] Construir arte/física/regiões por `Assets/QuackQuack/Systems/World/RegionGeometryBuilder.cs` e gerador Editor correspondente, ajustando lagoas/rochas ao footprint real; sem collider automático divergente do visual nem criação recorrente irrestrita.
 - [ ] T037 [P] [US3] Criar `Assets/QuackQuack/Tests/PlayMode/RegionStreamingTests.cs` para ida/regresso, descarregar/recarregar, pin de Pato/duelo/ataques, limites e persistência de inimigos/projéteis/recompensas sem derrotas/drop novos.
 - [ ] T038 [US3] Implementar streaming limitado em `Assets/QuackQuack/Systems/World/RegionStreamer.cs`, com estados lógicos/filas/budgets definidos T032 e pools de apresentação/física; nenhuma região necessária é liberada ou reiniciada para economizar memória; comprovar T037.
 - [ ] T039 [P] [US3] Criar `Assets/QuackQuack/Tests/PlayMode/ProceduralContainmentSpawnTests.cs` para travessia/rocha/água, câmera móvel, fronteiras não prontas, corpo inteiro de spawn e regressões de pressão/retomada do Pato fora do retângulo antigo.
@@ -361,7 +361,7 @@ da T018 resolvidas; 1.229/1.229 EditMode, 766/766 PlayMode e 104/104 no reteste 
 integração após ajuste de schema. Build normal Windows IL2CPP e roteiro físico
 aprovados pelo usuário; nenhum aceite Android/desempenho inferido. T020/T021/T022
 preservadas para visual restante, adapters concretos e aceite transversal.
-Próximo incremento sugerido: `/speckit-implement 003 T036`. Pendências de hardware/participantes/retorno Android
+Próximo incremento sugerido: `/speckit-implement 003 T037`. Pendências de hardware/participantes/retorno Android
 das features anteriores permanecem em suas próprias tasks.
 
 T020 concluída em 30/12/2026: [arcos, orientação e evidências](test-report-t020.md).
